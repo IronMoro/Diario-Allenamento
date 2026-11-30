@@ -478,7 +478,7 @@ const S={tLib:(()=>{try{return localStorage.getItem('diario-timerLibero')==='1'}
   edt:{lead:10,zones:1,min:15,min2:15,restZ:5,a:{n:'',rep:5},b:{n:'',rep:5},c:{n:'',rep:5},d:{n:'',rep:5},col:['#0284C7','#F97316','#16A34A','#9333EA'],warnSec:3,warnCol:'#FFC000',half:false,frac:'none',minsLeft:'',restEnd:false,restEndSec:120,restCol:'#E2E8F0'},snd:{style:'bip',fsAuto:true},sess:{warmOn:false,warmAuto:true,warmMode:'fix',warmMin:10,coolOn:false,coolAuto:true,coolMode:'fix',coolMin:5,colWarm:'#F97316',colCool:'#0284C7',coolKind:'time',pos:[{n:'Posizione 1',sec:60},{n:'Posizione 2',sec:60},{n:'Posizione 3',sec:60}],posTr:10}}};
 
 /* ---------- metriche ---------- */
-function metrics(e,strict){
+function metrics(e,strict){if(e&&Array.isArray(e.s)&&e.s.some(x=>!Array.isArray(x)))e.s=e.s.map(x=>Array.isArray(x)?x:['','']);
   const exec=e.st!=='Non eseguito';
   const done=exec?(e.s||[]).filter(x=>x[0]!==''&&x[0]!=null&&(strict?['ok','fat','ko'].includes(x[1]):x[1]!=='skip')):[];
   const tot=done.length?done.reduce((a,x)=>a+(Number(x[0])||0),0):null;
@@ -1120,7 +1120,7 @@ function delAsk(x,act,attrs){const d=sessData(x);
 const isoOf=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const woTpl=wo=>S.cfg.woTpl&&S.cfg.woTpl[wo]||null;
 function woTplFrom(d,wo,nome){return {wo,nome:nome??(d.nome||''),...(d.tsid?{tsid:d.tsid}:{}),...(d.ts?{ts:clone(d.ts)}:{}),fin:d.ex.some(e=>e.fin)&&d.fin?clone(d.fin):null,updated:Date.now(),
-  ex:d.ex.filter(e=>e.n).map(e=>{const o={n:e.n};['pid','p','uni','dist','tgt','kg','z','b','k','fin','t','g','tid','tm'].forEach(k=>{if(e[k]!=null&&e[k]!=='')o[k]=clone(e[k])});o.ns=(e.s||[]).length||null;if(Array.isArray(e.lad))o.lad=e.lad.slice();return o})}}
+  ex:d.ex.filter(e=>e.n).map(e=>{const o={n:e.n};['pid','p','uni','dist','tgt','kg','z','b','k','fin','t','g','gs','tid','tm'].forEach(k=>{if(e[k]!=null&&e[k]!=='')o[k]=clone(e[k])});o.ns=(e.s||[]).length||null;if(Array.isArray(e.lad))o.lad=e.lad.slice();return o})}}
 function woTplSave(d,wo,nome){const t=woTplFrom(d,wo,nome);S.cfg.woTpl={...(S.cfg.woTpl||{}),[wo]:t};if((S.cfg.woState||{})[wo]==='arch')S.cfg.woState={...S.cfg.woState,[wo]:'corso'};saveCfg();return t}
 function woLast(){const m=new Map();for(const x of S.hist){if(x.wo&&!m.has(x.wo))m.set(x.wo,x)}
   Object.values(S.cfg.woTpl||{}).forEach(t=>{if(!t||!t.wo)return;const l=m.get(t.wo);
@@ -1748,6 +1748,7 @@ function vGuida(){
     <li><b>EMOM MAX</b>: al posto del numero di giri scegli «MAX»: vai avanti finché tocchi «Basta» e alla fine vedi quanti giri completi hai fatto. Scegli se, quando non fai le ripetizioni previste («Serie fallita»), ti fermi o continui.</li>
     <li><b>Ripetizioni e fatica che si ripetono</b>: se durante la seduta cambi le ripetizioni di una serie, la segni «a fatica» oppure «fallita» (che toglie una ripetizione), le serie successive dello stesso esercizio partono già con quel numero e quell’esito, finché non cambi di nuovo (nelle ladder si ripete solo «a fatica»). Vale anche in AMRAP ed EDT: ogni esercizio riparte dalle ripetizioni dell’ultima volta.</li>
     <li><b>Ladder sfida</b> (in salita o su e giù): da soli o in gruppo (fino a 8, a turno). Dopo ogni serie «Fatta» o «Fallita»; le ripetizioni possono salire fino a MAX, senza cima. In su e giù chi fallisce in salita comincia a scendere. Vince chi completa più serie. In su e giù il passo in discesa può essere diverso da quello in salita. In gruppo scegli il <b>recupero</b>: «Il tempo degli altri» (appena uno finisce tocca al successivo) oppure «Turni a tempo fisso» (es. 30″ a testa: chi non chiude la serie in tempo la fallisce, e il turno dopo parte allo scadere, così il recupero è sempre uguale).</li>
+    <li><b>Progressione insieme</b> (gruppi): di base ogni esercizio di un gruppo sale per conto suo. Nello svolgimento della seduta, sotto l’ordine del gruppo, puoi accendere «Progressione insieme»: il gruppo sale solo quando l’ultima volta <b>tutti</b> hanno completato tutte le serie. Se uno è andato a fatica, ha fallito o saltato serie, anche gli altri ripetono lo stesso piano (sotto l’esercizio resta il pulsante «Incrementa» se vuoi salire lo stesso). L’impostazione resta nel WO.</li>
     <li><b>Progressione per WO</b>: quando apri un WO, ogni esercizio riparte dall’ultima volta che l’hai fatto <b>in quel WO</b> (meglio ancora se con lo stesso protocollo). Così se lo stesso esercizio è in due WO diversi (per esempio Trazioni Neutre in X con E2MOM 60″ × 5 e in 1 con E2MOM 30″ × 3), ognuno porta avanti la sua progressione e non si «rubano» le ripetizioni. Solo se in quel WO non l’hai mai fatto si prende l’ultima volta con lo stesso protocollo, e altrimenti l’ultima volta in assoluto.</li>
     <li><b>Salta serie</b>: mentre fai una serie (o prima di iniziarla) sotto «Fine serie» trovi <b>«Salta serie»</b>: la serie viene segnata <b>Non eseguita</b> e passi subito alla serie dopo, senza recupero. In un superset o gruppo passi all’esercizio dopo del giro (se gli altri del giro li hai fatti, parte il recupero normale); nel Circuito è «Salta stazione»; in EMOM / E2MOM / 1 rep al minuto la serie del minuto viene segnata Non eseguita e l’orologio va avanti. Con più esercizi c’è anche <b>«Salta esercizio»</b>: tutte le serie rimaste di quell’esercizio diventano Non eseguite (in EMOM quei minuti spariscono). Per qualche secondo compare «Annulla» in alto, se hai toccato per sbaglio. Nel recupero «Salta recupero» fa partire subito la serie dopo; tra gli esiti della serie appena fatta c’è anche «Non eseguita». Le serie non eseguite non contano né come fatte né come fallite: medie, record e progressioni le ignorano, e in A step lo step non è completato, quindi lo ripeti (senza scendere). Non c’è in EDT, AMRAP, RT, Per tempo e Ladder sfida.</li>
     <li><b>Esercizi per arto</b> (monolaterali, vedi «Esercizi monolaterali e Lati»): in ogni esercizio e in Set&amp;Pause, Ladder, EMOM, EDT, Circuito e Per tempo scegli «Lati»: entrambi insieme, per arto prima DX poi SX, oppure per arto alternati. Le ripetizioni sono per arto. Con «prima DX poi SX» in Set&amp;Pause e Circuito tocchi «Fine lato destro» e poi «Fine serie»; nelle stazioni a tempo il cambio lato suona a metà.</li></ul>
@@ -3389,7 +3390,7 @@ const A={
   },
   cRep(el){S.chip.rep=Math.max(0,S.chip.rep+Number(el.dataset.d));$('#cRep').textContent=S.chip.rep},
   cSet(el){
-    const {i,j,rep}=S.chip||{},e=S.draft&&S.draft.ex[i],k=el.dataset.k;if(!e||!e.s){closeSheet();render();return}
+    const {i,j,rep}=S.chip||{},e=S.draft&&S.draft.ex[i],k=el.dataset.k;if(!e||!e.s||!(j>=0&&j<e.s.length)){closeSheet();render();return}
     if(k===''){e.s[j]=[planned(e,j)??'','']}else{e.s[j]=[rep,k];carryFrom(e,j)}
     closeSheet();refreshCard(i);scheduleSave();
   },
@@ -5175,7 +5176,7 @@ function vCardE(e,i){if(S.draft&&edtNorm(e,S.draft))scheduleSave();return vCardA
 /* ---------- v1.5o: ordine degli esercizi e dei gruppi; WO già eseguito: modificarlo o farne uno nuovo ---------- */
 try{document.head.insertAdjacentHTML('beforeend',`<style>.ordmv{display:inline-flex;gap:4px;margin-left:auto;align-self:center;flex-wrap:nowrap}.ordmv .btn,.blk-ord .btn{min-height:0;min-width:40px;padding:6px 8px}
 .blk-ord{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px}.blk-ord>div{display:flex;align-items:center;gap:8px}.blk-ord>div>span{flex:1;min-width:0}</style>`)}catch(x){}
-function vGrpOrd(d,b){const L=b.idx;return `<div class="blk-ord"><div class="muted small">Ordine nel gruppo ${esc(b.g)} · con il menu sposti un esercizio in un altro gruppo o lo lasci da solo</div>${L.map((j,q)=>`<div><span>${esc(b.g)}${q+1} · ${exIcon(d.ex[j].n,20)} ${esc(d.ex[j].n||'–')}</span><button class="btn" data-a="exMoveG" data-i="${j}" data-d="-1" ${q?'':'disabled'} aria-label="Sposta ${esc(d.ex[j].n)} prima nel gruppo">↑</button><button class="btn" data-a="exMoveG" data-i="${j}" data-d="1" ${q<L.length-1?'':'disabled'} aria-label="Sposta ${esc(d.ex[j].n)} dopo nel gruppo">↓</button>${grpSelS(d,j)}</div>`).join('')}</div>`}
+function vGrpOrdOld(d,b){const L=b.idx;return `<div class="blk-ord"><div class="muted small">Ordine nel gruppo ${esc(b.g)} · con il menu sposti un esercizio in un altro gruppo o lo lasci da solo</div>${L.map((j,q)=>`<div><span>${esc(b.g)}${q+1} · ${exIcon(d.ex[j].n,20)} ${esc(d.ex[j].n||'–')}</span><button class="btn" data-a="exMoveG" data-i="${j}" data-d="-1" ${q?'':'disabled'} aria-label="Sposta ${esc(d.ex[j].n)} prima nel gruppo">↑</button><button class="btn" data-a="exMoveG" data-i="${j}" data-d="1" ${q<L.length-1?'':'disabled'} aria-label="Sposta ${esc(d.ex[j].n)} dopo nel gruppo">↓</button>${grpSelS(d,j)}</div>`).join('')}</div>`}
 function woExecN(wo,skipId){const W=String(wo||'').toUpperCase();let n=0;for(const s of S.hist)if(s&&s.id!==skipId&&String(s.wo||'').toUpperCase()===W&&isExec(s))n++;return n}
 function ordReset(){S.pf=null;['rec','circ'].forEach(m=>{if(S.tc[m])S.tc[m].links=null});['emom','edt','amrap','rt','ft'].forEach(m=>{if(S.tc[m])S.tc[m].link=null})}
 function ordPersist(d){if(d&&d.wo&&!isExec(d)){try{woTplSave(d,d.wo)}catch(e){}}}
@@ -5490,7 +5491,7 @@ function vPrgSec(){const L=prgAll().sort((a,b)=>(b.attivo&&!b.chiuso)-(a.attivo&
   return `<p class="muted small" style="margin:0 0 8px">Un programma è un insieme di giorni di allenamento, e ogni giorno è un WO (es. Giorno 1: Trazioni & Dip + Stacco & Military). Ogni giorno si fa in sequenza oppure in giorni fissi della settimana. Il programma attivo compare in «In corso» e ti propone il giorno da fare. I WO e le loro progressioni (A step, carichi…) restano quelli di sempre.</p>
     ${vPrgEd()}${L.length?L.map(vPrgCard).join(''):S.prgEd?'':'<p class="empty">Nessun programma.</p>'}
     ${S.prgEd?'':'<button class="btn primary" data-a="prgNew">+ Nuovo programma</button>'}`}
-function sessionObjQ(dr){const o=sessionObjP(dr);if(dr&&dr.prg)o.prg=clone(dr.prg);return o}
+function sessionObjQ(dr){const o=sessionObjP(dr);(o.ex||[]).forEach(e=>delete e._gsW);if(dr&&dr.prg)o.prg=clone(dr.prg);return o}
 Object.assign(A,{
   prgNew(){S.prgEd={nome:'',giorni:[''],gs:[[]]};S.prgErr='';render();setTimeout(()=>{const x=$('#prgEd');if(x)x.scrollIntoView({block:'start'})},60)},
   prgEdit(el){const P=(S.cfg.programmi||{})[el.dataset.id];if(!P)return;S.prgEd={id:P.id,nome:P.nome||'',giorni:(P.giorni||[]).slice(),gs:(P.giorni||[]).map((_,i)=>prgGs(P,i).slice())};if(!S.prgEd.giorni.length){S.prgEd.giorni=[''];S.prgEd.gs=[[]]}S.prgErr='';render();setTimeout(()=>{const x=$('#prgEd');if(x)x.scrollIntoView({block:'start'})},60)},
@@ -5756,6 +5757,29 @@ function stepHist(name,iso,skipId){const H=stepHistRaw(name,iso,skipId),f=pTier(
 function edtHist(name,iso,skipId){const H=edtHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
 function exFromHistory(name,iso,skipId){if(!PCTX&&skipId&&S.draft&&S.draft.id===skipId&&S.draft.wo)return pWith({wo:S.draft.wo},()=>exFromHistoryJ(name,iso,skipId));return exFromHistoryJ(name,iso,skipId)}
 
+/* ---------- v1.6l: progressione insieme nei gruppi ---------- */
+function gsInfo(d,e){if(!e||e.fin||e.step!=null||Array.isArray(e.lad)||e.maxR||e._edt||(e.pid&&isFtP(S.protos.get(e.pid))))return null;
+  const last=pWith({wo:d.wo,pid:e.pid},()=>lastOf(e.n,d.d,d.id));if(!last)return null;const p=last.e;if(p.maxR||Array.isArray(p.lad)||p.step!=null)return null;
+  const plan=nextPlan(p,S.cfg.esercizi[e.n]);if(!plan)return null;return {last,p,plan,adv:!/stesso piano/.test(plan.why)}}
+function gsApply(e,d,P){if(isCl(e.n)){if(P.z!=null)e.z=P.z}else e.kg=P.kg;e.b=P.b;e.k=P.k;e.s=[];setN(e,P.n);syncSets(e);blSync(e,d.d,true);autoPct(e,d.d)}
+function grpSync(d){if(!d||!d.ex||isExec(d))return;const G={};d.ex.forEach(e=>{if(e.g&&!e.fin)(G[e.g]=G[e.g]||[]).push(e)});
+  Object.entries(G).forEach(([g,M])=>{const on=M.some(e=>e.gs);
+    if(!on||M.length<2){M.forEach(e=>{if(e._gsW&&!(e.s||[]).some(x=>x[1])&&e._alt){if(!e._altOn){gsApply(e,d,e._alt.inc);e._why=`Ultima volta il ${fmtD(e._alt.d)}: ${e._alt.inc.why}.`}delete e._alt;delete e._altOn}delete e._gsW});return}
+    const I=M.map(e=>({e,i:gsInfo(d,e)})),wait=I.filter(m=>m.i&&!m.i.adv);if(!wait.length)return;
+    const nm=wait.map(m=>m.e.n).join(', ');
+    I.forEach(({e,i})=>{if(!i||!i.adv||e._gsW||(e.s||[]).some(x=>x[1]))return;const p=i.p,reps=(p.s||[]).map(x=>Number(x[0])||0);
+      let b=p.b,k=p.k||0;if(b==null){b=Math.min(...reps);k=0;while(k<reps.length&&reps[k]>b)k++}
+      const same={b,k,n:(p.s||[]).length,kg:p.kg??null,z:p.z??null,why:`il gruppo ${g} aspetta ${nm}: stesso piano`},inc={b:i.plan.b,k:i.plan.k,n:i.plan.n,kg:i.plan.kg,why:i.plan.why};
+      if(isCl(e.n)&&inc.kg!=null&&p.kg!=null)inc.z=Math.round(((Number(p.z)||0)+Number(inc.kg)-Number(p.kg))*100)/100;
+      gsApply(e,d,same);e._why=`Ultima volta il ${fmtD(i.last.s.d)}: tutte completate, ma ${nm} no. Progressione insieme: il gruppo ${g} aspetta, stesso piano.`;
+      e._alt={d:i.last.s.d,inc,same};e._altOn=false;e._gsW=1})})}
+function gsSet(g,on){const d=S.draft;if(!d)return;d.ex.forEach(e=>{if(e.g===g&&!e.fin){if(on)e.gs=1;else delete e.gs}});grpSync(d);scheduleSave();ordPersist(d);render()}
+function vGrpOrd(d,b){const h=vGrpOrdOld(d,b),on=b.idx.some(j=>d.ex[j]&&d.ex[j].gs);if(b.idx.filter(j=>{const e=d.ex[j];return e&&e.step==null&&!Array.isArray(e.lad)&&!e.maxR&&!e._edt}).length<2)return h;
+  const ck=`<label class="row" style="flex-wrap:nowrap;margin-top:8px;align-items:flex-start"><input type="checkbox" ${on?'checked':''} data-f="gsync:${esc(b.g)}" style="width:22px;height:22px;flex:none"> <span><b>Progressione insieme</b>: il gruppo sale solo quando l’ultima volta tutti hanno completato tutte le serie</span></label>`;
+  return h.replace(/<\/div>$/,ck+'</div>')}
+setTimeout(()=>{const f0=A.fromTpl;A.fromTpl=function(el){const v=(el.dataset.wo&&woLast().get(el.dataset.wo))||woSrc(el.dataset.id);const r=f0.apply(this,arguments);
+  try{const d=S.draft;if(v&&d&&d.ex){d.ex.forEach(e=>{const x=(v.ex||[]).find(y=>y.n===e.n&&(y.g||'')===(e.g||''));if(x&&x.gs)e.gs=1});if(d.ex.some(e=>e.gs)){grpSync(d);persistDraft();render()}}}catch(x){}return r}},0);
+
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
   if(S.downloads){try{await S.downloads.save({filename,data})}catch(e){}return}
@@ -5858,6 +5882,7 @@ function onField(el,isChange){
   if(kind==='prgday'){if(v==='')return;A.prgStart({dataset:{id:a,g:v}});return}
   if(kind==='wzprg'){const Q=S.wzPrgQ;if(!Q)return;if(a==='nome'){Q.nome=v;return}if(a==='pid'){Q.pid=v;wzPrgSheet();return}return}
   if(kind==='dur'){const d=S.draft;if(!d)return;const n=num(v);if(n>0)d.durMan=Math.round(n);else delete d.durMan;if(isChange){S.estOpen=true;scheduleSave();render()}return}
+  if(kind==='gsync'){gsSet(a,!!v);return}
   if(kind==='exf'){S.exF=S.exF||{};S.exF[a]=v;const l=$('#exList');if(l)l.innerHTML=vExList();return}
   if(kind==='tc'&&/^sess\.pos\./.test(a))delete S.tc.sess.rid;
   if(kind==='rt'){const c=S.tc.sess,r=v&&rtMap()[v];if(r){c.pos=clone(r.pos);c.posTr=r.posTr;c.rid=r.id;c.coolOn=true;c.coolKind='pos'}else delete c.rid;savePrefs();render();return}
