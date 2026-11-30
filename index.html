@@ -701,10 +701,10 @@ function merge(){
   S.names=[...names].sort((a,b)=>a.localeCompare(b,'it'));
   $('#names').innerHTML=S.names.map(n=>`<option value="${esc(n)}">`).join('');
 }
-function lastOf(name,beforeIso,skipId){
+function lastOfRaw(name,beforeIso,skipId,flt){
   for(const s of S.hist){
     if(s.id===skipId||s.d>beforeIso)continue;
-    for(const e of s.ex)if(e.n===name&&e.st!=='Non eseguito'&&(e.s||[]).length&&(!s.updated||e.s.some(x=>x[1])))return {s,e};
+    for(const e of s.ex)if(e.n===name&&(!flt||flt(s,e))&&e.st!=='Non eseguito'&&(e.s||[]).length&&(!s.updated||e.s.some(x=>x[1])))return {s,e};
   }
   return null;
 }
@@ -1152,7 +1152,7 @@ function vNuova(){
   return `<div class="top" style="align-items:center;flex-wrap:wrap"><h1>Sedute</h1>${profChip()}</div>${banner()}${demoCard()}${vBenvenuto()}${aperta}${seg}${body}`;
 }
 async function progFrom(src,wo,nome,dt){
-  const d={id:`${dt}_${Date.now().toString(36)}`,d:dt,wo,nome,ex:src.ex.filter(e=>e.n&&!e.fin).map(e=>exFromHistory(e.n,dt,null)),note:'',prog:true};
+  const d={id:`${dt}_${Date.now().toString(36)}`,d:dt,wo,nome,ex:src.ex.filter(e=>e.n&&!e.fin).map(e=>pWith({wo,pid:e.pid},()=>exFromHistory(e.n,dt,null))),note:'',prog:true};
   if(src.ex.some(e=>e.fin))loadFin(d,src);d.ex.forEach(e=>delete e._why);
   const x=sessionObj(d);x.prog=true;await writeSession(x);if(S.mode==='db'){S.sed.set(x.id,x);merge()}return x;
 }
@@ -1632,7 +1632,7 @@ function vGuida(){
     <li>Finita una serie, <b>toccala</b>: diventa verde, cioè completata. Se è andata diversamente toccala di nuovo e scegli «A fatica», «Fallita» (con − / + indichi quante ne hai fatte) o «Non eseguita».</li>
     <li>Alla fine indica la <b>Fatica</b> dell’esercizio e tocca <b>«Chiudi seduta»</b>. La trovi nello Storico.</li></ol>
     <p><b>Esempio</b>: Trazioni, Kg 80 (peso corporeo), Rep previste 6, N° serie 4 → compaiono quattro caselle «6». Fai la prima serie e tocchi la prima casella, e così via.</p>
-    <p class="muted small">Finché non segni la prima serie la seduta non va nello storico. Chiudendola senza serie ti chiedo se tenere le modifiche nel WO, programmarla o scartarla.</p>`)}
+    <p class="muted small">Finché non segni la prima serie la seduta non va nello storico. Chiudendola senza serie ti chiedo se tenere le modifiche nel WO, programmarla o chiuderla senza salvare.</p>`)}
   ${sec('Allenarsi con il timer',`<ul>
     <li>Sulla scheda di ogni esercizio c’è il pulsante del timer (es. «Set&amp;Pause 90″»): apre il timer già impostato. Controlla e tocca <b>Avvia</b>.</li>
     <li>Parte un conto alla rovescia di preparazione, poi la serie: quando hai finito tocca <b>«Fine serie»</b> e parte il recupero.</li>
@@ -1644,7 +1644,7 @@ function vGuida(){
     <li>Durante il timer lo schermo resta acceso; ⛶ apre lo schermo intero. Il tipo di suono (anche a voce) si sceglie in fondo alla pagina del timer: «Prova il suono».</li></ul>`)}
   ${sec('Salvare, programmare, modificare un allenamento',`<ul>
     <li><b>Si salva da sola</b> mentre ti alleni: alla prima serie segnata la seduta va nello Storico. Finché non segni niente resta solo «aperta» (puoi uscire e riprenderla con «Riprendi»): così aprire un WO per guardarlo non riempie lo storico e non fa avanzare la progressione.</li>
-    <li><b>«Chiudi seduta»</b> quando hai finito: ferma anche il timer e il cronometro della seduta, se stanno ancora andando, e salva i tempi. Se non hai fatto serie ti chiedo se tenere le modifiche nel WO, programmarla o scartarla.</li>
+    <li><b>«Chiudi seduta»</b> quando hai finito: ferma anche il timer e il cronometro della seduta, se stanno ancora andando, e salva i tempi. Se non hai fatto serie ti chiedo se tenere le modifiche nel WO, programmarla o chiuderla senza salvare.</li>
     <li><b>«Salva, programma…»</b> in fondo alla seduta:
       <ul><li><b>Aggiorna il WO</b>: le modifiche (esercizi, protocolli, finisher, nome) valgono le prossime volte che apri quel WO da «In corso». Non crea sedute nuove.</li>
       <li><b>Programma per un altro giorno</b>: la seduta va in «Programmate» con la data che scegli.</li>
@@ -1713,7 +1713,7 @@ function vGuida(){
     <li><b>Usare una programmata</b>: aprila da Programmate, controlla o cambia quello che vuoi, poi «Avvia la seduta» (oppure segna le serie a mano). Alla <b>prima serie registrata</b> diventa una seduta dello storico con la data di oggi e il suo WO passa in «In corso», anche se era archiviato. Se la apri o la avvii e ti fermi prima della prima serie, resta tra le programmate.</li>
     <li><b>Archiviate</b>: WO eseguiti che ora non usi. Non si cancellano, per non perdere lo storico. «Rimetti in corso» li riporta in uso; «Programma di nuovo» ne prepara una seduta con il piano successivo; «Modifica una copia» crea una copia con un WO nuovo da cambiare liberamente.</li>
     <li>All’inizio sono in corso i WO usati negli ultimi sei mesi e archiviati gli altri. Una seduta eseguita con un WO archiviato lo rimette in corso.</li>
-    <li>Con una seduta aperta, «← Sedute» torna all’elenco e «Riprendi» la riapre. Una singola seduta si può eliminare dallo Storico o dalla seduta stessa: se contiene dati (serie fatte, note) l’app chiede conferma e mostra cosa si perde; se è stata solo avviata e terminata senza nulla di fatto, la elimina subito. I WO eseguiti invece non si cancellano: si archiviano. Se chiudi una seduta in cui non hai fatto nessuna serie, l’app ti chiede se tenerla per un prossimo allenamento o scartarla, così lo storico non si riempie di sedute vuote.</li></ul>`)}
+    <li>Con una seduta aperta, «← Sedute» torna all’elenco e «Riprendi» la riapre. Una singola seduta si può eliminare dallo Storico o dalla seduta stessa: se contiene dati (serie fatte, note) l’app chiede conferma e mostra cosa si perde; se è stata solo avviata e terminata senza nulla di fatto, la elimina subito. I WO eseguiti invece non si cancellano: si archiviano. Se chiudi una seduta in cui non hai fatto nessuna serie, l’app ti chiede se tenerla per un prossimo allenamento o chiuderla senza salvare, così lo storico non si riempie di sedute vuote.</li></ul>`)}
   ${sec('Preparare una seduta per un’altra volta',`<p>Puoi preparare una seduta senza farla subito: componi gli esercizi, i carichi, i protocolli, il finisher, poi tocca <b>«Salva, programma…»</b> in fondo alla seduta.</p>
     <ul><li><b>Aggiorna il WO</b>: le modifiche valgono le prossime volte che apri quel WO da «In corso»; nessuna seduta nuova.</li>
     <li><b>Programma per un altro giorno</b>: la salva in «Programmate» con la data scelta e la chiude.</li>
@@ -1748,6 +1748,7 @@ function vGuida(){
     <li><b>EMOM MAX</b>: al posto del numero di giri scegli «MAX»: vai avanti finché tocchi «Basta» e alla fine vedi quanti giri completi hai fatto. Scegli se, quando non fai le ripetizioni previste («Serie fallita»), ti fermi o continui.</li>
     <li><b>Ripetizioni e fatica che si ripetono</b>: se durante la seduta cambi le ripetizioni di una serie, la segni «a fatica» oppure «fallita» (che toglie una ripetizione), le serie successive dello stesso esercizio partono già con quel numero e quell’esito, finché non cambi di nuovo (nelle ladder si ripete solo «a fatica»). Vale anche in AMRAP ed EDT: ogni esercizio riparte dalle ripetizioni dell’ultima volta.</li>
     <li><b>Ladder sfida</b> (in salita o su e giù): da soli o in gruppo (fino a 8, a turno). Dopo ogni serie «Fatta» o «Fallita»; le ripetizioni possono salire fino a MAX, senza cima. In su e giù chi fallisce in salita comincia a scendere. Vince chi completa più serie. In su e giù il passo in discesa può essere diverso da quello in salita. In gruppo scegli il <b>recupero</b>: «Il tempo degli altri» (appena uno finisce tocca al successivo) oppure «Turni a tempo fisso» (es. 30″ a testa: chi non chiude la serie in tempo la fallisce, e il turno dopo parte allo scadere, così il recupero è sempre uguale).</li>
+    <li><b>Progressione per WO</b>: quando apri un WO, ogni esercizio riparte dall’ultima volta che l’hai fatto <b>in quel WO</b> (meglio ancora se con lo stesso protocollo). Così se lo stesso esercizio è in due WO diversi (per esempio Trazioni Neutre in X con E2MOM 60″ × 5 e in 1 con E2MOM 30″ × 3), ognuno porta avanti la sua progressione e non si «rubano» le ripetizioni. Solo se in quel WO non l’hai mai fatto si prende l’ultima volta con lo stesso protocollo, e altrimenti l’ultima volta in assoluto.</li>
     <li><b>Salta serie</b>: mentre fai una serie (o prima di iniziarla) sotto «Fine serie» trovi <b>«Salta serie»</b>: la serie viene segnata <b>Non eseguita</b> e passi subito alla serie dopo, senza recupero. In un superset o gruppo passi all’esercizio dopo del giro (se gli altri del giro li hai fatti, parte il recupero normale); nel Circuito è «Salta stazione»; in EMOM / E2MOM / 1 rep al minuto la serie del minuto viene segnata Non eseguita e l’orologio va avanti. Con più esercizi c’è anche <b>«Salta esercizio»</b>: tutte le serie rimaste di quell’esercizio diventano Non eseguite (in EMOM quei minuti spariscono). Per qualche secondo compare «Annulla» in alto, se hai toccato per sbaglio. Nel recupero «Salta recupero» fa partire subito la serie dopo; tra gli esiti della serie appena fatta c’è anche «Non eseguita». Le serie non eseguite non contano né come fatte né come fallite: medie, record e progressioni le ignorano, e in A step lo step non è completato, quindi lo ripeti (senza scendere). Non c’è in EDT, AMRAP, RT, Per tempo e Ladder sfida.</li>
     <li><b>Esercizi per arto</b> (monolaterali, vedi «Esercizi monolaterali e Lati»): in ogni esercizio e in Set&amp;Pause, Ladder, EMOM, EDT, Circuito e Per tempo scegli «Lati»: entrambi insieme, per arto prima DX poi SX, oppure per arto alternati. Le ripetizioni sono per arto. Con «prima DX poi SX» in Set&amp;Pause e Circuito tocchi «Fine lato destro» e poi «Fine serie»; nelle stazioni a tempo il cambio lato suona a metà.</li></ul>
     <p><b>Timer libero</b>: in alto nella scheda Timer scegli «Timer libero» per usare un timer da solo, senza seduta, senza fasi e senza scrivere nel diario; alla fine puoi ripeterlo o sceglierne un altro. «Con la seduta» torna al funzionamento collegato al diario.</p>
@@ -3365,7 +3366,7 @@ const A={
   fromTpl(el){
     const v=(el.dataset.wo&&woLast().get(el.dataset.wo))||woSrc(el.dataset.id);if(!v)return;if(S.draft&&S.draft.ex.length)saveNow();S.dList=false;
     const iso=S.newDate,t=woTpl(v.wo),useT=!!(t&&(v.tplOnly||v.tplMod));
-    const mk=x=>{const e=exFromHistory(x.n,iso,null);if(x.g&&!x.fin)e.g=x.g;if(x.tid)e.tid=x.tid;if(x.tm&&!x.fin)e.tm=clone(x.tm);if(!useT){const P=x.pid&&S.protos.get(x.pid);if(P&&!P.deleted){if(e.pid!==P.id)applyProto(e,P)}else if(x.p&&x.p!==e.p){delete e.pid;delete e.lad;e.p=x.p;if(x.dist!=null)e.dist=x.dist;if(x.tgt!=null)e.tgt=x.tgt}return e}
+    const mk=x=>{const e=pWith({wo:v.wo,pid:x.pid},()=>exFromHistory(x.n,iso,null));if(x.g&&!x.fin)e.g=x.g;if(x.tid)e.tid=x.tid;if(x.tm&&!x.fin)e.tm=clone(x.tm);if(!useT){const P=x.pid&&S.protos.get(x.pid);if(P&&!P.deleted){if(e.pid!==P.id)applyProto(e,P)}else if(x.p&&x.p!==e.p){delete e.pid;delete e.lad;e.p=x.p;if(x.dist!=null)e.dist=x.dist;if(x.tgt!=null)e.tgt=x.tgt}return e}
       const P=x.pid&&S.protos.get(x.pid);if(P&&!P.deleted){e.pid=P.id;e.p=pName(P)}else{delete e.pid;e.p=x.p||''}
       if(x.uni)e.uni=x.uni;else delete e.uni;if(x.dist!=null)e.dist=x.dist;if(x.tgt!=null)e.tgt=x.tgt;
       ['kg','z','b','k','t'].forEach(k=>{if(x[k]!=null)e[k]=x[k]});if(Array.isArray(x.lad)){e.lad=x.lad.slice();e.b=null;e.k=0;e.s=[];setN(e,e.lad.length)}else{e.s=[];setN(e,x.ns||4)}autoPct(e,iso);
@@ -3417,8 +3418,8 @@ const A={
   progOpen(el){closeSheet();S.dList=false;const x=S.progs.find(p=>p.id===el.dataset.id);if(!x)return;if(S.draft&&S.draft.ex.length)saveNow();
     S.draft={...clone(x),isNew:false,_d0:x.d,prog:true};S.draft.ex.forEach(e=>{e.s=e.s||[];e.k=e.k||0});persistDraft();lastSaved=JSON.stringify({...sessionObj(S.draft),updated:0});S.saveMsg='';render();window.scrollTo(0,0)},
   closeDraft(el){const d=S.draft;if(d&&d.ex.length&&!d.prog&&!isExec(d)&&!(el&&el.dataset&&el.dataset.ok)){
-      sheet(`<h3>Non hai fatto nessuna serie</h3><p class="muted">La seduta non va nello storico. Vuoi tenere le modifiche nel WO, programmarla per un altro giorno oppure scartarla?</p>
-        <div class="row" style="margin-top:14px">${d.wo?`<button class="btn primary" data-a="svWoClose">Aggiorna il WO ${esc(d.wo)} e chiudi</button>`:''}<button class="btn" data-a="progAsk">Programma o altre opzioni…</button><button class="btn" data-a="discardDraft">Scarta</button><button class="btn" data-a="closeSheet">Torna alla seduta</button></div>`);return}
+      sheet(`<h3>Non hai fatto nessuna serie</h3><p class="muted">La seduta non va nello storico. Vuoi tenere le modifiche nel WO, programmarla per un altro giorno oppure chiuderla senza salvare?</p>
+        <div class="row" style="margin-top:14px">${d.wo?`<button class="btn primary" data-a="svWoClose">Aggiorna il WO ${esc(d.wo)} e chiudi</button>`:''}<button class="btn" data-a="progAsk">Programma o altre opzioni…</button><button class="btn" data-a="discardDraft">Chiudi senza salvare</button><button class="btn" data-a="closeSheet">Torna alla seduta</button></div>`);return}
     closeSheet();if(d&&isExec(d)&&!d.tempi)autoNotes(d);saveNow();S.dList=false;S.draft=null;store('diario-bozza',null);S.saveMsg='';render()},
   async discardDraft(){closeSheet();const d=S.draft;if(!d)return;const id=d.id;S.dList=false;await delSession(id);S.saveMsg='';render()},
   askDelDraft(){if(!S.draft)return;delAsk(S.draft,'delDraft','')},
@@ -5096,7 +5097,7 @@ function edtNow(){return Math.max(0,Math.min(T.zoneMs[T.zone]||0,clk()-T.z0))}
 const fmtKg=v=>v==null||!(Number(v)>0)?'–':`${fmtN(Number(v),1).replace(/,0$/,'')} kg`;
 function isEdtE(e){if(!e)return false;const P=e.pid&&S.protos.get(e.pid);return P?P.tipo==='edt':/^\s*EDT\b/i.test(String(e.p||''))}
 const edtTot=e=>(e.s||[]).reduce((a,x)=>a+(x[1]&&x[1]!=='skip'?(Number(x[0])||0):0),0);
-function edtHist(name,iso,skipId){const out=[];for(const s of S.hist){if(!s||s.id===skipId||s.d>iso)continue;for(const e of s.ex||[])if(e.n===name&&!e.fin&&e.st!=='Non eseguito'&&isEdtE(e)){const t=edtTot(e);if(t>0)out.push({s,e,t,kg:num(e.kg)})}}return out}
+function edtHistRaw(name,iso,skipId){const out=[];for(const s of S.hist){if(!s||s.id===skipId||s.d>iso)continue;for(const e of s.ex||[])if(e.n===name&&!e.fin&&e.st!=='Non eseguito'&&isEdtE(e)){const t=edtTot(e);if(t>0)out.push({s,e,t,kg:num(e.kg)})}}return out}
 /* l'ultima volta di ogni PR Zone, per il totale da battere e il confronto minuto per minuto */
 function edtPrev(c){try{const d=S.draft,iso=d?d.d:todayIso(),skip=d&&d.id,out=[];
   for(let z=0;z<(Number(c.zones)||1);z++){const ns=[c[EK[z*2]].n,c[EK[z*2+1]].n],L=ns.map(n=>edtHist(n,iso,skip)[0]).filter(Boolean);if(!L.length){out.push(null);continue}
@@ -5301,7 +5302,7 @@ const stepTot=r=>(r||[]).reduce((a,x)=>a+x,0);
 function isStepE(e){const P=e&&e.pid&&S.protos.get(e.pid);return !!(P&&!P.deleted&&P.tipo==='step')}
 function stepSet(e,P,st){const T=stepTab(P);st=Math.max(1,Math.min(T.length,st|0||1));e.step=st;e.lad=T[st-1].slice();e.b=null;e.k=0;delete e.maxR;delete e.t;delete e.edtT;delete e._edt;e.s=[];setN(e,e.lad.length)}
 const stepOk=e=>(e.s||[]).length>0&&(e.s||[]).every((x,j)=>(x[1]==='ok'||x[1]==='fat')&&(Number(x[0])||0)>=(Array.isArray(e.lad)&&e.lad[j]!=null?e.lad[j]:0));
-function stepHist(name,iso,skipId){const out=[];for(const s of S.hist){if(!s||s.id===skipId||s.d>iso)continue;for(const e of s.ex||[])if(e.n===name&&!e.fin&&e.st!=='Non eseguito'&&e.step!=null&&(e.s||[]).some(x=>x[1]))out.push({s,e})}return out}
+function stepHistRaw(name,iso,skipId){const out=[];for(const s of S.hist){if(!s||s.id===skipId||s.d>iso)continue;for(const e of s.ex||[])if(e.n===name&&!e.fin&&e.st!=='Non eseguito'&&e.step!=null&&(e.s||[]).some(x=>x[1]))out.push({s,e})}return out}
 const STEP_PCT=0.6;
 /* ripetizioni massime in una serie: test, poi stima da 1RM e carico, poi serie migliore nello storico */
 function stepRM(name,iso,skipId,e){
@@ -5352,7 +5353,7 @@ function stepPfFields(f){if(f.stpre==null){f.stpre='cl';Object.assign(f,{sSer:5,
    ${T.map((r,k)=>`<tr><td>${k+1}</td><td id="stt-${k}">${stepTot(r.map(x=>num(x)||0))}</td>${r.map((x,j)=>`<td><input type="number" inputmode="numeric" value="${esc(x)}" data-f="pftab:${k}:${j}" aria-label="Step ${k+1}, serie ${j+1}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`}
 /* wrapper */
 function vCardS(e,i){if(S.draft&&stepNorm(e,S.draft))scheduleSave();const h=vCardE(e,i);if(!isStepE(e)||e.fin)return h;const k=h.indexOf('<div class="grid">');return k<0?h:h.slice(0,k)+vStepBanner(e,i)+h.slice(k)}
-function exFromHistory(name,iso,skipId){const e=exFromHistoryK(name,iso,skipId);try{stepPlan(e,name,iso,skipId)}catch(x){}try{estClrT(e)}catch(x){}return e}
+function exFromHistoryJ(name,iso,skipId){const e=exFromHistoryK(name,iso,skipId);try{stepPlan(e,name,iso,skipId)}catch(x){}try{estClrT(e)}catch(x){}return e}
 function applyProto(e,P){if(e)delete e._sAlt;
   if(P&&P.tipo==='step'&&e){if((e.s||[]).some(x=>x[1])&&e.step==null){e.pid=P.id;e.p=pName(P);return}
     delete e.maxR;delete e.dist;delete e.tgt;e.pid=P.id;e.p=pName(P);const d=S.draft,T=stepTab(P);
@@ -5743,6 +5744,17 @@ function skHide(){SKU=null;clearTimeout(skuT);const b=document.getElementById('s
 .esito.e4{grid-template-columns:repeat(4,minmax(0,1fr));max-width:520px}
 .esito.e4 button .lb{font-size:.85em}`;document.head.appendChild(st)})();
 setTimeout(()=>Object.assign(A,{spSkip(el){skDo(!!el.dataset.all)},skUndo(){skUndo()}}),0);
+
+/* ---------- v1.6j: progressione per WO ---------- */
+let PCTX=null;
+function pWith(c,fn){const old=PCTX;PCTX=c&&(c.wo||c.pid)?{wo:c.wo||'',pid:c.pid||''}:null;try{return fn()}finally{PCTX=old}}
+function pTier(name,iso,skipId){if(!PCTX)return null;const c=PCTX,T0=[];
+  if(c.wo&&c.pid)T0.push((s,e)=>(s.wo||'')===c.wo&&e.pid===c.pid);if(c.wo)T0.push(s=>(s.wo||'')===c.wo);if(c.pid)T0.push((s,e)=>e.pid===c.pid);
+  for(const f of T0)if(lastOfRaw(name,iso,skipId,f))return f;return null}
+function lastOf(name,beforeIso,skipId){return lastOfRaw(name,beforeIso,skipId,pTier(name,beforeIso,skipId))}
+function stepHist(name,iso,skipId){const H=stepHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
+function edtHist(name,iso,skipId){const H=edtHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
+function exFromHistory(name,iso,skipId){if(!PCTX&&skipId&&S.draft&&S.draft.id===skipId&&S.draft.wo)return pWith({wo:S.draft.wo},()=>exFromHistoryJ(name,iso,skipId));return exFromHistoryJ(name,iso,skipId)}
 
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
