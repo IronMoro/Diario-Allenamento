@@ -1080,6 +1080,7 @@ function banner(){
 /* ----- diario ----- */
 function vDiario(){
   if(S.wz)return vWizard();
+  if(S.pz)return vPz();
   if(!S.draft||S.dList)return vNuova();
   const d=S.draft;autoGroups(d);
   return `<div class="top"><button class="btn ghost" data-a="dList" style="padding-left:0;margin-right:6px" aria-label="Torna all’elenco delle sedute">← Sedute</button><h1>Seduta</h1>${profChip()}<span class="save" id="saveMsg">${esc(S.saveMsg)}</span></div>${banner()}
@@ -1252,6 +1253,7 @@ function vCardOld(e,i){
     <label class="f">Tetto rep<input type="number" inputmode="numeric" value="${cfg.tetto??''}" data-f="c:${i}:tetto"></label>
     <label class="f">Riparti da<input type="number" inputmode="numeric" value="${cfg.rip??''}" data-f="c:${i}:rip"></label>
     <label class="f">Kg in più<input type="number" inputmode="decimal" step="0.5" value="${cfg.inc??''}" data-f="c:${i}:inc"></label>
+    ${vProgWo(e,i,cfg)}
   </div>`:''}
   </section>`;
 }
@@ -1748,8 +1750,9 @@ function vGuida(){
     <li><b>EMOM MAX</b>: al posto del numero di giri scegli «MAX»: vai avanti finché tocchi «Basta» e alla fine vedi quanti giri completi hai fatto. Scegli se, quando non fai le ripetizioni previste («Serie fallita»), ti fermi o continui.</li>
     <li><b>Ripetizioni e fatica che si ripetono</b>: se durante la seduta cambi le ripetizioni di una serie, la segni «a fatica» oppure «fallita» (che toglie una ripetizione), le serie successive dello stesso esercizio partono già con quel numero e quell’esito, finché non cambi di nuovo (nelle ladder si ripete solo «a fatica»). Vale anche in AMRAP ed EDT: ogni esercizio riparte dalle ripetizioni dell’ultima volta.</li>
     <li><b>Ladder sfida</b> (in salita o su e giù): da soli o in gruppo (fino a 8, a turno). Dopo ogni serie «Fatta» o «Fallita»; le ripetizioni possono salire fino a MAX, senza cima. In su e giù chi fallisce in salita comincia a scendere. Vince chi completa più serie. In su e giù il passo in discesa può essere diverso da quello in salita. In gruppo scegli il <b>recupero</b>: «Il tempo degli altri» (appena uno finisce tocca al successivo) oppure «Turni a tempo fisso» (es. 30″ a testa: chi non chiude la serie in tempo la fallisce, e il turno dopo parte allo scadere, così il recupero è sempre uguale).</li>
+    <li><b>Componi il programma con la guida</b>: in Sedute › Programmi tocca «Componi con la guida». In 4 passi: <b>1</b> la tua settimana (quante volte, i giorni fissi se ne hai, il tempo per seduta e i giorni con poco tempo: da qui l’app capisce se il programma è a giorni fissi, in sequenza o ibrido); <b>2</b> un WO per ogni giorno, con esercizi e durata stimata (e l’avviso se dura più del tempo che hai; se ti manca un WO lo componi con la guida e torni qui); <b>3</b> il controllo della settimana: calendario con i minuti, esercizi in due giorni di fila, serie a settimana per esercizio, esercizi presenti in più WO (qui puoi scegliere se la loro progressione è separata o unica); <b>4</b> nome e «Attivalo subito». «+ Nuovo programma» resta per fare in fretta.</li>
     <li><b>Progressione insieme</b> (gruppi): di base ogni esercizio di un gruppo sale per conto suo. Nello svolgimento della seduta, sotto l’ordine del gruppo, puoi accendere «Progressione insieme»: il gruppo sale solo quando l’ultima volta <b>tutti</b> hanno completato tutte le serie. Se uno è andato a fatica, ha fallito o saltato serie, anche gli altri ripetono lo stesso piano (sotto l’esercizio resta il pulsante «Incrementa» se vuoi salire lo stesso). L’impostazione resta nel WO.</li>
-    <li><b>Progressione per WO</b>: quando apri un WO, ogni esercizio riparte dall’ultima volta che l’hai fatto <b>in quel WO</b> (meglio ancora se con lo stesso protocollo). Così se lo stesso esercizio è in due WO diversi (per esempio Trazioni Neutre in X con E2MOM 60″ × 5 e in 1 con E2MOM 30″ × 3), ognuno porta avanti la sua progressione e non si «rubano» le ripetizioni. Solo se in quel WO non l’hai mai fatto si prende l’ultima volta con lo stesso protocollo, e altrimenti l’ultima volta in assoluto.</li>
+    <li><b>Progressione per WO</b>: quando apri un WO, ogni esercizio riparte dall’ultima volta che l’hai fatto <b>in quel WO</b> (meglio ancora se con lo stesso protocollo). Così se lo stesso esercizio è in due WO diversi (per esempio Trazioni Neutre in X con E2MOM 60″ × 5 e in 1 con E2MOM 30″ × 3), ognuno porta avanti la sua progressione e non si «rubano» le ripetizioni. Solo se in quel WO non l’hai mai fatto si prende l’ultima volta con lo stesso protocollo, e altrimenti l’ultima volta in assoluto. Se per un esercizio preferisci <b>un’unica progressione</b> in tutti i WO (riparte sempre dall’ultima volta che l’hai fatto, in qualunque WO), scegli «Unica in tutti i WO» in «Progressione nei WO»: la trovi in Esercizi › (l’esercizio) › Progressione, oppure nella seduta toccando «Progressione» sotto l’esercizio. Vale per quell’esercizio in ogni seduta.</li>
     <li><b>Salta serie</b>: mentre fai una serie (o prima di iniziarla) sotto «Fine serie» trovi <b>«Salta serie»</b>: la serie viene segnata <b>Non eseguita</b> e passi subito alla serie dopo, senza recupero. In un superset o gruppo passi all’esercizio dopo del giro (se gli altri del giro li hai fatti, parte il recupero normale); nel Circuito è «Salta stazione»; in EMOM / E2MOM / 1 rep al minuto la serie del minuto viene segnata Non eseguita e l’orologio va avanti. Con più esercizi c’è anche <b>«Salta esercizio»</b>: tutte le serie rimaste di quell’esercizio diventano Non eseguite (in EMOM quei minuti spariscono). Per qualche secondo compare «Annulla» in alto, se hai toccato per sbaglio. Nel recupero «Salta recupero» fa partire subito la serie dopo; tra gli esiti della serie appena fatta c’è anche «Non eseguita». Le serie non eseguite non contano né come fatte né come fallite: medie, record e progressioni le ignorano, e in A step lo step non è completato, quindi lo ripeti (senza scendere). Non c’è in EDT, AMRAP, RT, Per tempo e Ladder sfida.</li>
     <li><b>Esercizi per arto</b> (monolaterali, vedi «Esercizi monolaterali e Lati»): in ogni esercizio e in Set&amp;Pause, Ladder, EMOM, EDT, Circuito e Per tempo scegli «Lati»: entrambi insieme, per arto prima DX poi SX, oppure per arto alternati. Le ripetizioni sono per arto. Con «prima DX poi SX» in Set&amp;Pause e Circuito tocchi «Fine lato destro» e poi «Fine serie»; nelle stazioni a tempo il cambio lato suona a metà.</li></ul>
     <p><b>Timer libero</b>: in alto nella scheda Timer scegli «Timer libero» per usare un timer da solo, senza seduta, senza fasi e senza scrivere nel diario; alla fine puoi ripeterlo o sceglierne un altro. «Con la seduta» torna al funzionamento collegato al diario.</p>
@@ -2100,7 +2103,7 @@ function vEsercizio(n){
     <div class="prog" style="margin:0"><p>Quando tutte le serie arrivano al tetto, la seduta dopo riparte dalla base con più carico.</p>
     <label class="f">Tetto rep<input type="number" inputmode="numeric" value="${cfg.tetto??''}" data-f="cx:tetto"></label>
     <label class="f">Riparti da<input type="number" inputmode="numeric" value="${cfg.rip??''}" data-f="cx:rip"></label>
-    <label class="f">Kg in più<input type="number" inputmode="decimal" step="any" value="${cfg.inc??''}" data-f="cx:inc"></label></div></section>
+    <label class="f">Kg in più<input type="number" inputmode="decimal" step="any" value="${cfg.inc??''}" data-f="cx:inc"></label>${vProgWoX(n,cfg)}</div></section>
   ${(()=>{const bz=tests.filter(x=>x.tipo==='brz'&&num(x.bw)>0).sort((a,b)=>a.d<b.d?1:-1)[0],mr=tests.filter(x=>x.tipo==='maxrep').sort((a,b)=>a.d<b.d?1:-1)[0];if(!bz&&!mr)return '';
     const b=bz?bwInfo(bz):null;
     return `<section class="card"><h3 style="margin-bottom:8px">Corpo libero</h3>
@@ -5490,7 +5493,7 @@ function vPrgEd(){const E=S.prgEd;if(!E)return '';const WL=woLast(),L=[...WL.val
 function vPrgSec(){const L=prgAll().sort((a,b)=>(b.attivo&&!b.chiuso)-(a.attivo&&!a.chiuso)||(a.chiuso?1:0)-(b.chiuso?1:0)||(b.updated||0)-(a.updated||0));
   return `<p class="muted small" style="margin:0 0 8px">Un programma è un insieme di giorni di allenamento, e ogni giorno è un WO (es. Giorno 1: Trazioni & Dip + Stacco & Military). Ogni giorno si fa in sequenza oppure in giorni fissi della settimana. Il programma attivo compare in «In corso» e ti propone il giorno da fare. I WO e le loro progressioni (A step, carichi…) restano quelli di sempre.</p>
     ${vPrgEd()}${L.length?L.map(vPrgCard).join(''):S.prgEd?'':'<p class="empty">Nessun programma.</p>'}
-    ${S.prgEd?'':'<button class="btn primary" data-a="prgNew">+ Nuovo programma</button>'}`}
+    ${S.prgEd?'':'<div class="row"><button class="btn primary" data-a="pzStart">Componi con la guida</button><button class="btn" data-a="prgNew">+ Nuovo programma</button></div>'}`}
 function sessionObjQ(dr){const o=sessionObjP(dr);(o.ex||[]).forEach(e=>delete e._gsW);if(dr&&dr.prg)o.prg=clone(dr.prg);return o}
 Object.assign(A,{
   prgNew(){S.prgEd={nome:'',giorni:[''],gs:[[]]};S.prgErr='';render();setTimeout(()=>{const x=$('#prgEd');if(x)x.scrollIntoView({block:'start'})},60)},
@@ -5749,7 +5752,7 @@ setTimeout(()=>Object.assign(A,{spSkip(el){skDo(!!el.dataset.all)},skUndo(){skUn
 /* ---------- v1.6j: progressione per WO ---------- */
 let PCTX=null;
 function pWith(c,fn){const old=PCTX;PCTX=c&&(c.wo||c.pid)?{wo:c.wo||'',pid:c.pid||''}:null;try{return fn()}finally{PCTX=old}}
-function pTier(name,iso,skipId){if(!PCTX)return null;const c=PCTX,T0=[];
+function pTier(name,iso,skipId){if(!PCTX||pwUni(name))return null;const c=PCTX,T0=[];
   if(c.wo&&c.pid)T0.push((s,e)=>(s.wo||'')===c.wo&&e.pid===c.pid);if(c.wo)T0.push(s=>(s.wo||'')===c.wo);if(c.pid)T0.push((s,e)=>e.pid===c.pid);
   for(const f of T0)if(lastOfRaw(name,iso,skipId,f))return f;return null}
 function lastOf(name,beforeIso,skipId){return lastOfRaw(name,beforeIso,skipId,pTier(name,beforeIso,skipId))}
@@ -5780,6 +5783,111 @@ function vGrpOrd(d,b){const h=vGrpOrdOld(d,b),on=b.idx.some(j=>d.ex[j]&&d.ex[j].
 setTimeout(()=>{const f0=A.fromTpl;A.fromTpl=function(el){const v=(el.dataset.wo&&woLast().get(el.dataset.wo))||woSrc(el.dataset.id);const r=f0.apply(this,arguments);
   try{const d=S.draft;if(v&&d&&d.ex){d.ex.forEach(e=>{const x=(v.ex||[]).find(y=>y.n===e.n&&(y.g||'')===(e.g||''));if(x&&x.gs)e.gs=1});if(d.ex.some(e=>e.gs)){grpSync(d);persistDraft();render()}}}catch(x){}return r}},0);
 
+/* ---------- v1.6m: progressione per WO o unica (per esercizio) ---------- */
+const pwUni=n=>{const c=S.cfg&&S.cfg.esercizi&&S.cfg.esercizi[n];return !!(c&&c.progWo==='uni')};
+function vProgWo(e,i,cfg){if(!e||!e.n)return '';const u=cfg.progWo==='uni';
+  return `<label class="f" style="grid-column:1/-1">Progressione nei WO<select data-f="cpw:${i}"><option value="sep" ${u?'':'selected'}>Separata in ogni WO</option><option value="uni" ${u?'selected':''}>Unica in tutti i WO</option></select></label>
+  <p class="muted small" style="grid-column:1/-1;margin:0">${u?`${esc(e.n)} riparte sempre dall’ultima volta che l’hai fatto, in qualunque WO.`:`In ogni WO ${esc(e.n)} porta avanti la sua progressione: riparte dall’ultima volta che l’hai fatto in quel WO.`}</p>`}
+function pwSet(i,v){const d=S.draft,e=d&&d.ex[i];if(!e||!e.n)return;const c=S.cfg.esercizi[e.n]=S.cfg.esercizi[e.n]||{};if(v==='uni')c.progWo='uni';else delete c.progWo;saveCfg();
+  if(!isExec(d)&&!(e.s||[]).some(x=>x[1])&&!e.fin&&e.step==null&&!Array.isArray(e.lad)&&!e._edt&&!e.maxR){
+    const x=pWith({wo:d.wo,pid:e.pid},()=>exFromHistoryJ(e.n,d.d,d.id));
+    if(x&&x.step==null&&!Array.isArray(x.lad)){['b','k','kg','z','pct'].forEach(k=>{e[k]=x[k]});e._why=x._why;if(x._alt)e._alt=x._alt;else delete e._alt;delete e._altOn;delete e._gsW;const n0=(e.s||[]).length||(x.s||[]).length||4;e.s=[];setN(e,n0);syncSets(e);try{grpSync(d)}catch(z){}scheduleSave()}}
+  render()}
+
+/* ---------- v1.6n: «Componi con la guida» per i programmi ---------- */
+const PZT=['La tua settimana','Un WO per giorno','Controllo','Nome e partenza'];
+const PZQ=['Come è fatta la tua settimana?','Quale WO fai in ogni giorno?','Controlla la settimana','Come si chiama il programma?'];
+const PZH=['Scegli quante volte ti alleni e, se li hai, i giorni fissi. I giorni fissi diventano «a giorni fissi»; quelli che mancano per arrivare al numero di volte sono «in sequenza»: li fai quando puoi, l’app ti propone il prossimo. Se indichi quanto tempo hai, ti avviso quando un WO dura di più.',
+ 'Per ogni giorno scegli uno dei tuoi WO: vedi gli esercizi principali e la durata stimata. Lo stesso WO può stare in più giorni. Se ti manca un WO, componilo con la guida e poi torni qui.',
+ 'Ecco la settimana con i minuti stimati. Sotto trovi gli avvisi utili: esercizi in due giorni di fila, serie a settimana per esercizio, esercizi presenti in più WO (con il tipo di progressione). Tocca un passo in alto per tornare indietro e correggere.',
+ 'Dai un nome al programma e scegli se attivarlo subito. Il programma attivo compare in «In corso» e ti propone il giorno da fare.'];
+function pzBar(n){return `<div class="wz-bar">${PZT.map((_,i)=>`<i class="${i+1<n?'on':i+1===n?'now':''}"></i>`).join('')}</div>`}
+function pzWoList(){const WL=woLast(),L=[...WL.values()].sort((a,b)=>a.wo.localeCompare(b.wo,'it',{numeric:true}));const dr=S.draft;
+  if(dr&&dr.wo&&!WL.has(dr.wo)&&dr.ex.some(e=>e.n))L.unshift({wo:dr.wo,nome:(dr.nome?dr.nome+' · ':'')+'seduta aperta',ex:dr.ex,open:true});return L}
+function pzWo(wo){return pzWoList().find(x=>x.wo===wo)||null}
+const pzMain=x=>(x&&x.ex||[]).filter(e=>e.n&&!e.fin&&!isStrEx(e));
+let PZD={};
+function pzDur(wo){if(!wo)return null;if(PZD[wo]!==undefined)return PZD[wo];const v=pzWo(wo);let m=null;
+  try{if(v){if(v.tempi&&num(v.tempi.tot)>0)m=Math.round(num(v.tempi.tot)/60);
+    else{const f={...v,id:'pz_'+wo,tempi:null,durMan:null,ex:(v.ex||[]).map(e=>{const n=(e.s&&e.s.length)||e.ns||(Array.isArray(e.lad)?e.lad.length:3);const s=Array.from({length:n},(_,j)=>{const x=e.s&&e.s[j];const r=x&&x[0]!==''&&x[0]!=null?x[0]:(Array.isArray(e.lad)?e.lad[j]:(e.b??8));return [r,'ok']});return {...e,s}})};
+      const E=estSes(f);if(E&&E.total>=300)m=Math.round(E.total/60)}}}catch(x){m=null}
+  PZD[wo]=m;return m}
+function pzSlots(){const W=S.pz,days=PWO.filter(w=>W.days.includes(w)),nq=Math.max(0,W.freq-days.length);
+  return days.map(w=>({k:'d'+w,w,lbl:PWD[w][0].toUpperCase()+PWD[w].slice(1),lim:W.short.includes(w)&&num(W.tShort)>0?num(W.tShort):num(W.tMin)||0})).concat(Array.from({length:nq},(_,q)=>({k:'q'+q,w:null,lbl:`In sequenza ${q+1}`,lim:num(W.tMin)||0})))}
+function pzType(){const W=S.pz,f=W.days.length,q=Math.max(0,W.freq-f);return !f?'seq':!q?'fix':'ibr'}
+function vPzStep1(){const W=S.pz,t=pzType(),f=W.days.length,q=Math.max(0,W.freq-f);
+  const seg=(items,cur,act)=>`<div class="seg" role="group">${items.map(([v,l,al])=>`<button data-a="${act}" data-v="${v}" aria-pressed="${cur(v)}"${al?` aria-label="${al}"`:''}>${l}</button>`).join('')}</div>`;
+  return `<section class="card"><p class="lbl" style="margin:0 0 6px"><b>Quante volte ti alleni a settimana?</b></p>${seg([2,3,4,5,6].map(n=>[n,n]),v=>W.freq===v,'pzFreq')}
+   <p class="lbl" style="margin:14px 0 6px"><b>In quali giorni?</b> <span class="muted small">(facoltativo: tocca i giorni fissi)</span></p>
+   <div class="seg" role="group" style="display:grid;grid-template-columns:repeat(7,1fr)">${PWO.map((w,k)=>`<button data-a="pzDay" data-v="${w}" aria-pressed="${W.days.includes(w)}" aria-label="${PWD[w]}">${PWL[k]}</button>`).join('')}</div>
+   ${f?`<button class="btn ghost" data-a="pzFree" style="margin-top:6px;min-height:0;padding:4px 8px">Nessun giorno fisso (tutto in sequenza)</button>`:''}
+   <p class="wz-help" style="margin:12px 0 0">${t==='seq'?`<b>Programma in sequenza</b>: ${W.freq} giorni da fare uno dopo l’altro, quando puoi. Esempio: oggi il giorno 1, la prossima volta il 2, e così via.`:t==='fix'?`<b>Programma a giorni fissi</b>: ${f===1?'un giorno':`${f} giorni`} della settimana, ognuno con il suo WO.`:`<b>Programma ibrido</b>: ${f===1?'un giorno fisso':`${f} giorni fissi`} (${PWO.filter(w=>W.days.includes(w)).map(w=>PWS[w]).join(', ')}) e ${q===1?'un giorno':`${q} giorni`} in sequenza, da fare quando puoi negli altri giorni.`}</p></section>
+   <section class="card"><label class="f">Quanto tempo hai di solito per seduta? (minuti, facoltativo)<input type="number" inputmode="numeric" value="${esc(W.tMin)}" data-f="pz:tMin" placeholder="es. 60"></label>
+   ${f?`<p class="lbl" style="margin:10px 0 6px">Giorni con poco tempo <span class="muted small">(facoltativo)</span></p><div class="seg" role="group" style="display:grid;grid-template-columns:repeat(${f},1fr)">${PWO.filter(w=>W.days.includes(w)).map(w=>`<button data-a="pzShort" data-v="${w}" aria-pressed="${W.short.includes(w)}" aria-label="${PWD[w]}">${PWS[w]}</button>`).join('')}</div>
+   ${W.short.length?`<label class="f" style="margin-top:8px">In quei giorni hai (minuti)<input type="number" inputmode="numeric" value="${esc(W.tShort)}" data-f="pz:tShort" placeholder="es. 40"></label>`:''}`:''}</section>`}
+function pzOpt(cur){const L=pzWoList(),o=x=>{const m=pzDur(x.wo);return `<option value="${esc(x.wo)}" ${x.wo===cur?'selected':''}>${esc(x.wo)}${x.nome?` · ${esc(x.nome)}`:''}${m?` · ≈ ${m}′`:''}</option>`};
+  const A1=L.filter(x=>x.open||woState(x.wo,x)!=='arch'),A2=L.filter(x=>!x.open&&woState(x.wo,x)==='arch');
+  return `<option value="">Scegli il WO…</option>${A1.map(o).join('')}${A2.length?`<optgroup label="Archiviati">${A2.map(o).join('')}</optgroup>`:''}`}
+function vPzStep2(){const W=S.pz,SL=pzSlots();
+  return `<section class="card">${SL.map(s=>{const wo=W.slots[s.k]||'',x=pzWo(wo),m=pzDur(wo),over=s.lim&&m&&m>s.lim;
+    return `<div style="padding:8px 0;border-bottom:1px dashed var(--line)"><label class="f" style="margin:0">${esc(s.lbl)}${s.lim?` <span class="muted small">(hai ${s.lim}′)</span>`:''}<select data-f="pz:slot:${s.k}">${pzOpt(wo)}</select></label>
+     ${x?`<p class="small" style="margin:4px 0 0">${pzMain(x).map(e=>`${exIcon(e.n,18)} ${esc(e.n)}`).join(' · ')||'<span class="muted">Nessun esercizio</span>'}${m?` · <b>≈ ${m}′</b>`:''}</p>${over?`<p class="warnx small" style="margin:2px 0 0">Dura circa ${m}′: più dei ${s.lim}′ che hai.</p>`:''}`:''}</div>`}).join('')}
+   <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="pzNewWo">Componi un nuovo WO con la guida</button></div></section>`}
+function pzWeek(){const W=S.pz,SL=pzSlots();const ex={},woEx={};
+  SL.forEach(s=>{const wo=W.slots[s.k];const x=pzWo(wo);if(!x)return;pzMain(x).forEach(e=>{const n=(e.s&&e.s.length)||e.ns||(Array.isArray(e.lad)?e.lad.length:0);const o=ex[e.n]=ex[e.n]||{n:e.n,sets:0,wos:new Set()};o.sets+=n;o.wos.add(wo)})});
+  return {SL,ex:Object.values(ex)}}
+function vPzStep3(){const W=S.pz,{SL,ex}=pzWeek(),warn=[],nseq=SL.filter(s=>!s.w).length;let tot=0;
+  const cal=PWO.map(w=>{const s=SL.find(z=>z.w===w),wo=s&&W.slots[s.k],m=pzDur(wo);if(m)tot+=m;return `<div class="pz-d${wo?'':' off'}"><b>${PWS[w]}</b><span>${wo?`${esc(wo)}${m?` · ≈ ${m}′`:''}`:(s?'<span class="warnx">manca il WO</span>':`<span class="muted">${nseq?'riposo o sequenza':'riposo'}</span>`)}</span></div>`}).join('');
+  const seq=SL.filter(s=>!s.w);seq.forEach(s=>{const m=pzDur(W.slots[s.k]);if(m)tot+=m});
+  /* giorni di fila */
+  const fx=PWO.filter(w=>SL.some(s=>s.w===w&&W.slots[s.k]));for(let k=0;k<fx.length;k++){const a=fx[k],b=fx[(k+1)%fx.length];if(fx.length<2||(PWO.indexOf(b)-PWO.indexOf(a)+7)%7!==1)continue;
+    const wa=W.slots['d'+a],wb=W.slots['d'+b],na=pzMain(pzWo(wa)).map(e=>e.n),com=pzMain(pzWo(wb)).map(e=>e.n).filter(n=>na.includes(n));
+    if(com.length)warn.push(`<b>${esc(com.join(', '))}</b> ${com.length===1?'è':'sono'} sia ${PWD[a]} (${esc(wa)}) sia ${PWD[b]} (${esc(wb)}): due giorni di fila.`)}
+  SL.forEach(s=>{const wo=W.slots[s.k],m=pzDur(wo);if(s.lim&&m&&m>s.lim)warn.push(`${esc(s.lbl)}: ${esc(wo)} dura circa ${m}′, più dei ${s.lim}′ che hai.`)});
+  if(SL.some(s=>!W.slots[s.k]))warn.push('C’è un giorno senza WO: torna al passo 2.');
+  const multi=ex.filter(o=>o.wos.size>1).sort((a,b)=>a.n.localeCompare(b.n,'it'));
+  return `<section class="card"><div class="pz-cal">${cal}</div>${seq.length?`<p style="margin:10px 0 0"><b>In sequenza</b>: ${seq.map(s=>{const wo=W.slots[s.k],m=pzDur(wo);return wo?`${esc(wo)}${m?` (≈ ${m}′)`:''}`:'<span class="warnx">manca</span>'}).join(' → ')}</p>`:''}
+    <p style="margin:10px 0 0">Totale della settimana: <b>≈ ${tot}′</b>${W.freq?` in ${W.freq} sedute`:''}</p></section>
+   ${warn.length?`<section class="card"><h3 style="margin:0 0 6px">Avvisi</h3><ul style="margin:0;padding-left:18px">${warn.map(x=>`<li>${x}</li>`).join('')}</ul></section>`:''}
+   ${ex.length?`<section class="card"><h3 style="margin:0 0 6px">Serie a settimana</h3>${ex.sort((a,b)=>b.sets-a.sets||a.n.localeCompare(b.n,'it')).map(o=>`<div class="row" style="justify-content:space-between;border-bottom:1px dashed var(--line);padding:4px 0;flex-wrap:nowrap"><span>${exIcon(o.n,18)} ${esc(o.n)} <span class="muted small">${[...o.wos].map(esc).join(', ')}</span></span><b>${o.sets}</b></div>`).join('')}</section>`:''}
+   ${multi.length?`<section class="card"><h3 style="margin:0 0 6px">Esercizi in più WO</h3><p class="muted small" style="margin:0 0 6px">Di base ogni WO porta avanti la sua progressione; se preferisci un’unica progressione per un esercizio in tutti i WO, cambialo qui. Dentro un gruppo puoi anche usare «Progressione insieme».</p>
+     ${multi.map(o=>{const u=pwUni(o.n);return `<div class="row" style="justify-content:space-between;border-bottom:1px dashed var(--line);padding:6px 0;flex-wrap:nowrap"><span>${exIcon(o.n,18)} <b>${esc(o.n)}</b> <span class="muted small">${[...o.wos].map(esc).join(', ')} · ${u?'unica':'separata in ogni WO'}</span></span><button class="btn" data-a="pzPw" data-n="${esc(o.n)}" style="min-height:0;padding:4px 10px;flex:none">${u?'Rendi separata':'Rendi unica'}</button></div>`}).join('')}</section>`:''}`}
+function vPzStep4(){const W=S.pz,act=prgAct();
+  return `<section class="card"><label class="f">Nome del programma<input type="text" value="${esc(W.nome||'')}" data-f="pz:nome" placeholder="es. Forza 4 giorni"></label>
+   <label class="row" style="flex-wrap:nowrap;margin-top:10px"><input type="checkbox" ${W.act?'checked':''} data-f="pz:act" style="width:22px;height:22px"> Attivalo subito${act?` (al posto di «${esc(act.nome||'programma attivo')}»)`:''}</label>
+   ${S.prgErr?`<p class="warnx small">${esc(S.prgErr)}</p>`:''}
+   <div class="row" style="margin-top:12px"><button class="btn primary" data-a="pzSave">Salva programma</button></div></section>`}
+function vPz(){const W=S.pz,n=W.step;PZD={};const body=[vPzStep1,vPzStep2,vPzStep3,vPzStep4][n-1]();
+  return `<div class="wz-top"><h1>Componi il programma</h1><button class="btn ghost" data-a="pzExit">Esci</button></div>${pzBar(n)}<p class="wz-step">${PZT.map((t,i)=>i+1===n?`Passo ${n} di 4 · ${t}`:'').join('')}</p>
+   <div class="row" style="gap:6px;margin:-4px 0 8px">${PZT.map((t,i)=>i+1<n?`<button class="btn ghost" data-a="pzGo" data-v="${i+1}" style="min-height:0;padding:2px 8px;font-size:13px">‹ ${t}</button>`:'').join('')}</div>
+   <p class="wz-q">${PZQ[n-1]}</p><div class="wz-help">${PZH[n-1]}</div><div class="wz-body">${body}</div>
+   <div class="wz-nav">${n>1?'<button class="btn" data-a="pzBack">‹ Indietro</button>':''}<span class="spacer"></span>${n<4?'<button class="btn primary" data-a="pzNext">Avanti ›</button>':''}</div>`}
+function pzField(a,b,v){const W=S.pz;if(!W)return;if(a==='slot'){W.slots[b]=v;render();return}if(a==='act'){W.act=!!v;return}if(a==='nome'){W.nome=v;return}
+  if(a==='tMin'||a==='tShort'){W[a]=v;return}}
+(()=>{const st=document.createElement('style');st.textContent=`.pz-cal{display:grid;gap:4px}.pz-d{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:6px 8px;border-radius:6px;background:var(--surface)}.pz-d.off{opacity:.7}.pz-d b{text-transform:capitalize}`;document.head.appendChild(st)})();
+setTimeout(()=>Object.assign(A,{
+  pzStart(){S.pz={step:1,freq:3,days:[],short:[],tMin:'',tShort:'',slots:{},nome:'',act:!prgAct()};S.prgEd=null;S.prgErr='';S.tab='diario';render();window.scrollTo(0,0)},
+  pzExit(){S.pz=null;S.prgErr='';S.tab='diario';S.dList=true;S.dSez='prg';render();window.scrollTo(0,0)},
+  pzBack(){if(S.pz.step>1){S.pz.step--;render();window.scrollTo(0,0)}},
+  pzGo(el){S.pz.step=+el.dataset.v;render();window.scrollTo(0,0)},
+  pzNext(){const W=S.pz;if(W.step===2&&pzSlots().some(s=>!W.slots[s.k])){}W.step=Math.min(4,W.step+1);S.prgErr='';render();window.scrollTo(0,0)},
+  pzFreq(el){const W=S.pz,n=+el.dataset.v;W.freq=n;if(W.days.length>n){W.days=PWO.filter(w=>W.days.includes(w)).slice(0,n);W.short=W.short.filter(w=>W.days.includes(w))}render()},
+  pzDay(el){const W=S.pz,w=+el.dataset.v;if(W.days.includes(w)){W.days=W.days.filter(x=>x!==w);W.short=W.short.filter(x=>x!==w);delete W.slots['d'+w]}else{W.days.push(w);if(W.days.length>W.freq)W.freq=Math.min(7,W.days.length)}render()},
+  pzFree(){const W=S.pz;W.days.forEach(w=>delete W.slots['d'+w]);W.days=[];W.short=[];render()},
+  pzShort(el){const W=S.pz,w=+el.dataset.v;W.short=W.short.includes(w)?W.short.filter(x=>x!==w):[...W.short,w];render()},
+  pzNewWo(){A.wzStart({dataset:{v:'new'}})},
+  pzPw(el){const n=el.dataset.n;const c=S.cfg.esercizi[n]=S.cfg.esercizi[n]||{};if(c.progWo==='uni')delete c.progWo;else c.progWo='uni';saveCfg();render()},
+  pzSave(){const W=S.pz,SL=pzSlots();if(SL.some(s=>!W.slots[s.k])){S.prgErr='C’è un giorno senza WO: torna al passo 2.';render();return}
+    const WL=woLast();SL.forEach(s=>{const wo=W.slots[s.k];if(!WL.has(wo)&&S.draft&&S.draft.wo===wo)woTplSave(S.draft,wo)});
+    if(SL.some(s=>!woLast().has(W.slots[s.k]))){S.prgErr='Un WO scelto non esiste più: sceglilo di nuovo al passo 2.';render();return}
+    const giorni=[],gs=[];SL.filter(s=>s.w!=null).forEach(s=>{const wo=W.slots[s.k],i=giorni.findIndex((g,k)=>g===wo&&gs[k].length);if(i>=0)gs[i].push(s.w);else{giorni.push(wo);gs.push([s.w])}});
+    SL.filter(s=>s.w==null).forEach(s=>{giorni.push(W.slots[s.k]);gs.push([])});
+    const P={id:'prg'+Date.now().toString(36),nome:String(W.nome||'').trim().slice(0,60)||'Programma',giorni,gs:gs.map(g=>g.slice().sort()),creato:todayIso(),...(num(W.tMin)>0?{tMin:num(W.tMin)}:{})};
+    if(W.act){const M={...(S.cfg.programmi||{})};Object.values(M).forEach(p=>{if(p&&p.attivo)M[p.id]={...p,attivo:false,updated:Date.now()}});S.cfg.programmi=M;P.attivo=true}
+    prgSave(P);S.pz=null;S.prgErr='';S.tab='diario';S.dList=true;S.dSez='prg';render();window.scrollTo(0,0)}
+}),0);
+
+function vProgWoX(n,cfg){const u=cfg&&cfg.progWo==='uni';return `<label class="f" style="grid-column:1/-1">Progressione nei WO<select data-f="cpwx:v"><option value="sep" ${u?'':'selected'}>Separata in ogni WO</option><option value="uni" ${u?'selected':''}>Unica in tutti i WO</option></select></label><p class="muted small" style="grid-column:1/-1;margin:0">${u?'Riparte sempre dall’ultima volta che l’hai fatto, in qualunque WO.':'In ogni WO porta avanti la sua progressione: riparte dall’ultima volta che l’hai fatto in quel WO.'}</p>`}
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
   if(S.downloads){try{await S.downloads.save({filename,data})}catch(e){}return}
@@ -5882,6 +5990,8 @@ function onField(el,isChange){
   if(kind==='prgday'){if(v==='')return;A.prgStart({dataset:{id:a,g:v}});return}
   if(kind==='wzprg'){const Q=S.wzPrgQ;if(!Q)return;if(a==='nome'){Q.nome=v;return}if(a==='pid'){Q.pid=v;wzPrgSheet();return}return}
   if(kind==='dur'){const d=S.draft;if(!d)return;const n=num(v);if(n>0)d.durMan=Math.round(n);else delete d.durMan;if(isChange){S.estOpen=true;scheduleSave();render()}return}
+  if(kind==='pz'){pzField(a,b,v);return}
+  if(kind==='cpw'){pwSet(+a,v);return}
   if(kind==='gsync'){gsSet(a,!!v);return}
   if(kind==='exf'){S.exF=S.exF||{};S.exF[a]=v;const l=$('#exList');if(l)l.innerHTML=vExList();return}
   if(kind==='tc'&&/^sess\.pos\./.test(a))delete S.tc.sess.rid;
@@ -5900,6 +6010,7 @@ function onField(el,isChange){
   if(kind==='st'){S.storEx=v;render();return}
   if(kind==='xn'){S.exNew[a]=v;if(a==='n'){const k=autoKind(v),b=document.querySelector('[data-a=exNewIcon][data-v=""]');if(b)b.innerHTML=`${exIconK(k,36)}<span class="small">Automatica</span>`;const c=$('#exNewAuto');if(c)c.textContent=`(automatica dal nome: ${EXNOMI[k]})`}return}
   if(kind==='ex'){S.exQ=v;const l=$('#exList');if(l)l.innerHTML=vExList();return}
+  if(kind==='cpwx'){if(!S.exSel)return;const c=S.cfg.esercizi[S.exSel]=S.cfg.esercizi[S.exSel]||{};if(v==='uni')c.progWo='uni';else delete c.progWo;saveCfg();render();return}
   if(kind==='cx'){if(!S.exSel)return;const c=S.cfg.esercizi[S.exSel]=S.cfg.esercizi[S.exSel]||{};c[a]=num(v);saveCfg();return}
   if(kind==='pf'){const f=S.pf;if(el.type==='checkbox'){f[a]=el.checked?el.dataset.on:(a==='group'?'single':'');render();return}
     if(a.includes('.')){const [arr,i,k]=a.split('.');f[arr][+i][k]=v}else f[a]=v;
