@@ -447,7 +447,8 @@ const ggOf=iso=>GIORNI[new Date(isoUTC(iso)).getUTCDay()];
 const weekOf=iso=>Math.floor((isoUTC(iso)-WEEK0)/864e5/7);
 const mondayOf=iso=>{const t=isoUTC(iso);const wd=(new Date(t).getUTCDay()+6)%7;const m=new Date(t-wd*864e5);return `${m.getUTCFullYear()}-${pad(m.getUTCMonth()+1)}-${pad(m.getUTCDate())}`};
 const fmtD=iso=>iso?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';
-const fmtN=(v,d=0)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const NFC={},COLL=new Intl.Collator('it'),RGN={on:false,pn:new WeakMap(),lb:new Map(),pl:null};
+const fmtN=(v,d=0)=>v==null||!isFinite(v)?'–':(NFC[d]||(NFC[d]=new Intl.NumberFormat('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(Number(v));
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(s/60)}:${pad(s%60)}`};
 const mmssUp=ms=>{const s=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s/60)}:${pad(s%60)}`};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1056,7 +1057,8 @@ function acPickOld(b){const el=AC_EL;if(!el)return;clearTimeout(AC_T);
   const box=$('#acBox');if(box)box.style.visibility='hidden';AC_EL=null;setTimeout(()=>{if(box){box.hidden=true;box.style.visibility=''}},450);acPad(false)}
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#acBox')){ev.stopPropagation();ev.preventDefault()}},true);
 window.addEventListener('scroll',acPos,{passive:true});window.addEventListener('resize',acPos);if(window.visualViewport){visualViewport.addEventListener('resize',acPos);visualViewport.addEventListener('scroll',acPos)}
-function render(){if(!S.plan&&!S.tmEdit&&S.tcBak&&S.tcBak.sess)tcRestore('sess');
+function render(){if(RGN.on)return renderG();RGN.on=true;RGN.pn=new WeakMap();RGN.lb=new Map();RGN.pl=null;try{return renderG()}finally{RGN.on=false;RGN.pl=null}}
+function renderG(){if(!S.plan&&!S.tmEdit&&S.tcBak&&S.tcBak.sess)tcRestore('sess');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
   const m=$('#main');
   if(S.tab==='diario')m.innerHTML=vDiario();
@@ -1321,8 +1323,8 @@ function pAutoOld(P){
   if(P.tipo==='ft')return 'Per tempo';
   return `${P.group==='super'?'Superset':'Set&Pause'} ${P.serie||'?'}${r} ${P.restMode==='mult'?`Rest ×${P.mult}`:`Rest ${P.rest}″`}`;
 }
-const pName=P=>String(P.nome||'').trim()||pAuto(P);
-const protoList=()=>[...S.protos.values()].filter(P=>!P.deleted).sort((a,b)=>pName(a).localeCompare(pName(b),'it'));
+const pName=P=>{if(RGN.on&&P&&typeof P==='object'){let v=RGN.pn.get(P);if(v===undefined){v=String(P.nome||'').trim()||pAuto(P);RGN.pn.set(P,v)}return v}return String(P.nome||'').trim()||pAuto(P)};
+const protoList=()=>{const M=S.protos;if(RGN.on&&RGN.pl&&RGN.plM===M&&RGN.plN===M.size)return RGN.pl.slice();const L=[...M.values()].filter(P=>P&&!P.deleted).map(P=>[pName(P),P]).sort((a,b)=>COLL.compare(a[0],b[0])).map(x=>x[1]);if(RGN.on){RGN.pl=L.slice();RGN.plM=M;RGN.plN=M.size}return L};
 async function saveProtoDoc(P){
   try{if(S.mode==='db')await S.base.collection('protocolli').doc(P.id).set(P);
     else{const o={};S.protos.forEach((v,k)=>o[k]=v);store('diario-proto',o)}}catch(e){}
@@ -1622,7 +1624,7 @@ function vGuida(){
       ['<b>Sedute</b>','Le tue sedute. Crei quella di oggi, segni le serie man mano, la chiudi. In alto: «In corso» (gli allenamenti che stai facendo), «Programmate» (preparate per un altro giorno), «Archiviate».'],
       ['<b>Storico</b>','Tutte le sedute fatte, settimana per settimana. Da qui esporti e importi il backup.'],
       ['<b>Esercizi</b>','L’elenco degli esercizi, l’<b>Andamento</b> (i grafici dei progressi), i <b>Protocolli</b> (i tuoi schemi con il loro codice, es. 4x6 recupero 90″) e la <b>Squadra</b>.'],
-      ['<b>Timer</b>','I timer da palestra: recupero tra le serie, EMOM, EDT, AMRAP, circuiti, ladder, per tempo, test e un semplice conto alla rovescia. Collegati alla seduta scrivono da soli nel diario; con «Timer libero» li usi da soli.'],
+      ['<b>Timer</b>','I timer da palestra: recupero tra le serie, EMOM, EDT, AMRAP, circuiti, ladder, per tempo, test e un semplice conto alla rovescia. Con «Timer e diario» scrivono da soli nel diario (con cronometro della seduta, riscaldamento e defaticamento); con «Solo timer» li usi al volo.'],
       ['<b>Test</b>','Massimali e test (1RM, ripetizioni con carico, Test 30′ e 15′, ILTITO per tempo) e i <b>Dati biometrici</b> (peso, misure, profili).'],
       ['<b>Guida</b>','Questa pagina.']])}
     <p>Tutto si salva da solo ${S.mode==='db'?'nel tuo account Claude':'sul telefono, non serve internet'}. Ogni tanto fai un backup (vedi «Backup» più sotto).</p>`,!(window.DIARIO_DEMO&&!load('diario-demo-tolti')))}
@@ -1642,7 +1644,7 @@ function vGuida(){
     <li>Durante il recupero segni la serie appena fatta: − / + per le ripetizioni e <b>Completata / A fatica / Fallita</b>. L’esito in vigore è sempre evidenziato (con ✓): all’inizio «Completata»; se segni «A fatica» resta selezionato anche nelle serie e nei giri dopo finché non lo cambi. Con meno ripetizioni del previsto la serie diventa «Fallita»; le ripetizioni cambiate valgono anche per le serie dopo. Se non tocchi niente vale l’esito evidenziato.</li>
     <li>Alla fine le serie e il tempo sono già nella seduta: «Torna alla seduta».</li>
     <li><b>«Avvia la seduta»</b> (il pulsante grande in cima alla seduta) mette in fila tutti gli esercizi con i loro timer, con pause tra un blocco e l’altro e, se li attivi, riscaldamento e defaticamento.</li>
-    <li><b>Timer libero</b>: nella scheda Timer scegli «Timer libero» per usare un timer da solo, senza scrivere nel diario.</li>
+    <li><b>Solo timer</b>: nella scheda Timer scegli «Solo timer» per usare un timer al volo, senza scrivere nel diario (a meno che alla fine tu crei un WO dal timer).</li>
     <li>Durante il timer lo schermo resta acceso; ⛶ apre lo schermo intero. Il tipo di suono (anche a voce) si sceglie in fondo alla pagina del timer: «Prova il suono».</li></ul>`)}
   ${sec('Salvare, programmare, modificare un allenamento',`<ul>
     <li><b>Si salva da sola</b> mentre ti alleni: alla prima serie segnata la seduta va nello Storico. Finché non segni niente resta solo «aperta» (puoi uscire e riprenderla con «Riprendi»): così aprire un WO per guardarlo non riempie lo storico e non fa avanzare la progressione.</li>
@@ -1746,19 +1748,19 @@ function vGuida(){
     <li><b>Circuito</b>: stazioni a tempo o a ripetizioni, pausa tra le stazioni e riposo tra i giri.</li>
     <li><b>Test</b>: Test 30′ / 15′ con +1 a ogni ripetizione, divise nei tre blocchi.</li>
     <li><b>Per tempo</b>: un percorso da finire il prima possibile, con tempo totale e parziali; corsa a km, esercizi a ripetizioni contate fino al totale. Con un <b>tempo limite</b> diventa <b>Beat the clock</b>: allo scadere il timer si ferma e registra quello che hai fatto.</li>
-    <li><b>Conto alla rovescia</b>: un semplice timer libero con 6 tempi pronti (30″, 45″, 60″, 90″, 120″, 150″, che puoi cambiare con «Modifica i tempi») e un contatore di quante volte lo avvii, che correggi con − e + o azzeri. «Avvia» lo fa partire nella pagina; «⤢ Schermo intero» lo apre a tutto schermo, fermo («Pronto»): lì scegli il tempo, lo avvii, lo metti in pausa e alla fine lo riavvii con un tocco, finché non tocchi «Chiudi». Il numero segue «Conto alla rovescia solo in secondi».</li>
+    <li><b>Conto alla rovescia</b>: un semplice timer con 6 tempi pronti (30″, 45″, 60″, 90″, 120″, 150″, che puoi cambiare con «Modifica i tempi») e un contatore di quante volte lo avvii, che correggi con − e + o azzeri. «Avvia» lo fa partire nella pagina; «⤢ Schermo intero» lo apre a tutto schermo, fermo («Pronto»): lì scegli il tempo, lo avvii, lo metti in pausa e alla fine lo riavvii con un tocco, finché non tocchi «Chiudi». Il numero segue «Conto alla rovescia solo in secondi».</li>
     <li><b>EMOM MAX</b>: al posto del numero di giri scegli «MAX»: vai avanti finché tocchi «Basta» e alla fine vedi quanti giri completi hai fatto. Scegli se, quando non fai le ripetizioni previste («Serie fallita»), ti fermi o continui.</li>
     <li><b>Ripetizioni e fatica che si ripetono</b>: se durante la seduta cambi le ripetizioni di una serie, la segni «a fatica» oppure «fallita» (che toglie una ripetizione), le serie successive dello stesso esercizio partono già con quel numero e quell’esito, finché non cambi di nuovo (nelle ladder si ripete solo «a fatica»). Vale anche in AMRAP ed EDT: ogni esercizio riparte dalle ripetizioni dell’ultima volta.</li>
     <li><b>Ladder sfida</b> (in salita o su e giù): da soli o in gruppo (fino a 8, a turno). Dopo ogni serie «Fatta» o «Fallita»; le ripetizioni possono salire fino a MAX, senza cima. In su e giù chi fallisce in salita comincia a scendere. Vince chi completa più serie. In su e giù il passo in discesa può essere diverso da quello in salita. In gruppo scegli il <b>recupero</b>: «Il tempo degli altri» (appena uno finisce tocca al successivo) oppure «Turni a tempo fisso» (es. 30″ a testa: chi non chiude la serie in tempo la fallisce, e il turno dopo parte allo scadere, così il recupero è sempre uguale).</li>
-    <li><b>Carico e calorie</b>: nel riepilogo di ogni seduta fatta trovi durata, calorie (stima), fatica da 1 a 10 e <b>carico della seduta</b> = fatica × minuti (metodo sRPE). La fatica te la propongo dagli esiti e dalla fatica degli esercizi: confermala o cambiala con «Quanto è stata dura la seduta?». Le calorie: dall’orologio se le hai; altrimenti dalla frequenza cardiaca media (con peso, età e sesso); altrimenti una stima con i MET del protocollo (serie e recupero ≈ 5, EMOM ≈ 6, EDT/AMRAP ≈ 7, circuito ≈ 8, corsa in base alla velocità), con un margine di ±20–30%. Per gli esercizi con %1RM c’è l’<b>INOL</b> (ripetizioni ÷ (100 − %1RM), per serie): sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante; nella pagina dell’esercizio c’è «INOL: quanto è stressante» con due grafici: per seduta (fasce colorate) e a settimana, cioè la somma delle sedute anche in WO diversi (sotto 2 leggera, 2–3 buona, 3–4 dura, oltre 4 difficile da reggere a lungo); tocca un punto per data, WO, ripetizioni e %1RM. Nella guida dei programmi, al passo 3, vedi anche l’INOL settimanale previsto per esercizio. In Storico, in alto, «Carico degli ultimi 7 giorni»: le ultime 8 settimane, il rapporto tra gli ultimi 7 giorni e la media delle 4 settimane (0,8–1,3 bene, oltre 1,5 aumento troppo rapido), monotonia e strain.</li>
+    <li><b>Carico e calorie</b>: nel riepilogo di ogni seduta fatta trovi durata, calorie (stima), fatica da 1 a 10 e <b>carico della seduta</b> = fatica × minuti (metodo sRPE). La fatica te la propongo dagli esiti e dalla fatica degli esercizi: confermala o cambiala con «Quanto è stata dura la seduta?». Le calorie: dall’orologio se le hai; altrimenti dalla frequenza cardiaca media (con peso, età e sesso); altrimenti una stima con i MET del protocollo (serie e recupero ≈ 5, EMOM ≈ 6, EDT/AMRAP ≈ 7, circuito ≈ 8, corsa in base alla velocità), con un margine di ±20–30%. Per gli esercizi con %1RM c’è l’<b>INOL</b> (ripetizioni ÷ (100 − %1RM), per serie): sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante; nella pagina dell’esercizio c’è «INOL: quanto è stressante» con due grafici: per seduta (fasce colorate) e a settimana, cioè la somma delle sedute anche in WO diversi (sotto 2 leggera, 2–3 buona, 3–4 dura, oltre 4 difficile da reggere a lungo); tocca un punto per data, WO, ripetizioni e %1RM. Nella guida dei programmi, al passo 3, vedi anche l’INOL settimanale previsto per esercizio. L’INOL si calcola solo per gli esercizi che hanno un massimale (default, test o massimale scritto a mano) o una %1RM che hai scritto tu nella seduta: una %1RM rimasta da sedute vecchie, senza un massimale di riferimento, non conta. In Storico, in alto, «Carico degli ultimi 7 giorni»: le ultime 8 settimane, il rapporto tra gli ultimi 7 giorni e la media delle 4 settimane (0,8–1,3 bene, oltre 1,5 aumento troppo rapido), monotonia e strain.</li>
     <li><b>Dati dall’orologio</b> (Suunto, Garmin, Polar…): nel riepilogo della seduta apri «Dati dall’orologio». Dall’app Suunto: apri l’allenamento › ⋯ › esporta <b>FIT</b> (per gli allenamenti senza GPS è l’unico formato) e importalo con «Importa file FIT»: leggo durata, calorie, FC media e massima, tempo nelle 5 zone e calcolo il TRIMP. Puoi anche scrivere i valori a mano. Con FC a riposo e massima nel Profilo zone e TRIMP sono più precisi. Se avvii l’orologio nello spogliatoio, nessun problema: calorie, FC, zone e TRIMP della seduta contano solo il tempo della seduta (dall’orario del timer; per le sedute vecchie puoi scrivere tu l’ora di inizio), mentre la registrazione intera resta visibile a parte.</li>
-    <li><b>Dal timer al volo a un WO</b>: se hai usato un timer libero (dalla scheda Timer), alla fine accanto a «Inserisci nel diario» trovi «Crea un WO da questo timer». Scegli lettera e nome: la seduta di oggi viene registrata con le serie fatte, gli esercizi fatti insieme diventano un gruppo, il protocollo è ricavato dal timer (o riusato se ne hai già uno uguale) e la seduta tiene una copia del timer, già collegata. La volta dopo apri il WO dall’elenco, con progressione e timer pronti.</li>
+    <li><b>Dal timer al volo a un WO</b>: se hai usato «Solo timer» (dalla scheda Timer), alla fine accanto a «Ripeti» trovi «Crea un WO da questo timer». Scegli lettera e nome: la seduta di oggi viene registrata con le serie fatte, gli esercizi fatti insieme diventano un gruppo, il protocollo è ricavato dal timer (o riusato se ne hai già uno uguale) e la seduta tiene una copia del timer, già collegata. La volta dopo apri il WO dall’elenco, con progressione e timer pronti.</li>
     <li><b>Componi il programma con la guida</b>: in Sedute › Programmi tocca «Componi con la guida». In 4 passi: <b>1</b> la tua settimana (quante volte, i giorni fissi se ne hai, il tempo per seduta e i giorni con poco tempo: da qui l’app capisce se il programma è a giorni fissi, in sequenza o ibrido); <b>2</b> un WO per ogni giorno, con esercizi e durata stimata (e l’avviso se dura più del tempo che hai; se ti manca un WO lo componi con la guida e torni qui); <b>3</b> il controllo della settimana: calendario con i minuti, esercizi in due giorni di fila, serie a settimana per esercizio, esercizi presenti in più WO (qui puoi scegliere se la loro progressione è separata o unica); <b>4</b> nome e «Attivalo subito». «+ Nuovo programma» resta per fare in fretta.</li>
     <li><b>Progressione insieme</b> (gruppi): di base ogni esercizio di un gruppo sale per conto suo. Nello svolgimento della seduta, sotto l’ordine del gruppo, puoi accendere «Progressione insieme»: il gruppo sale solo quando l’ultima volta <b>tutti</b> hanno completato tutte le serie. Se uno è andato a fatica, ha fallito o saltato serie, anche gli altri ripetono lo stesso piano (sotto l’esercizio resta il pulsante «Incrementa» se vuoi salire lo stesso). L’impostazione resta nel WO.</li>
     <li><b>Progressione per WO</b>: quando apri un WO, ogni esercizio riparte dall’ultima volta che l’hai fatto <b>in quel WO</b> (meglio ancora se con lo stesso protocollo). Così se lo stesso esercizio è in due WO diversi (per esempio Trazioni Neutre in X con E2MOM 60″ × 5 e in 1 con E2MOM 30″ × 3), ognuno porta avanti la sua progressione e non si «rubano» le ripetizioni. Solo se in quel WO non l’hai mai fatto si prende l’ultima volta con lo stesso protocollo, e altrimenti l’ultima volta in assoluto. Se per un esercizio preferisci <b>un’unica progressione</b> in tutti i WO (riparte sempre dall’ultima volta che l’hai fatto, in qualunque WO), scegli «Unica in tutti i WO» in «Progressione nei WO»: la trovi in Esercizi › (l’esercizio) › Progressione, oppure nella seduta toccando «Progressione» sotto l’esercizio. Vale per quell’esercizio in ogni seduta.</li>
     <li><b>Salta serie</b>: mentre fai una serie (o prima di iniziarla) sotto «Fine serie» trovi <b>«Salta serie»</b>: la serie viene segnata <b>Non eseguita</b> e passi subito alla serie dopo, senza recupero. In un superset o gruppo passi all’esercizio dopo del giro (se gli altri del giro li hai fatti, parte il recupero normale); nel Circuito è «Salta stazione»; in EMOM / E2MOM / 1 rep al minuto la serie del minuto viene segnata Non eseguita e l’orologio va avanti. Con più esercizi c’è anche <b>«Salta esercizio»</b>: tutte le serie rimaste di quell’esercizio diventano Non eseguite (in EMOM quei minuti spariscono). Per qualche secondo compare «Annulla» in alto, se hai toccato per sbaglio. Nel recupero «Salta recupero» fa partire subito la serie dopo; tra gli esiti della serie appena fatta c’è anche «Non eseguita». Le serie non eseguite non contano né come fatte né come fallite: medie, record e progressioni le ignorano, e in A step lo step non è completato, quindi lo ripeti (senza scendere). Non c’è in EDT, AMRAP, RT, Per tempo e Ladder sfida.</li>
     <li><b>Esercizi per arto</b> (monolaterali, vedi «Esercizi monolaterali e Lati»): in ogni esercizio e in Set&amp;Pause, Ladder, EMOM, EDT, Circuito e Per tempo scegli «Lati»: entrambi insieme, per arto prima DX poi SX, oppure per arto alternati. Le ripetizioni sono per arto. Con «prima DX poi SX» in Set&amp;Pause e Circuito tocchi «Fine lato destro» e poi «Fine serie»; nelle stazioni a tempo il cambio lato suona a metà.</li></ul>
-    <p><b>Timer libero</b>: in alto nella scheda Timer scegli «Timer libero» per usare un timer da solo, senza seduta, senza fasi e senza scrivere nel diario; alla fine puoi ripeterlo o sceglierne un altro. «Con la seduta» torna al funzionamento collegato al diario.</p>
+    <p><b>Timer e diario / Solo timer</b>: in alto nella scheda Timer scegli come usarlo. Con <b>«Timer e diario»</b> c’è il cronometro della seduta, riscaldamento e defaticamento se li attivi (per i test ti chiedo ogni volta se fare il riscaldamento), e i risultati vanno da soli nel diario. Con <b>«Solo timer»</b> parte subito, senza fasi e senza cronometro della seduta: alla fine puoi ripeterlo, sceglierne un altro o creare un WO dal timer (solo in quel caso la seduta di oggi va nel diario).</p>
     <p>Per tutti: preparazione, colori, avviso prima della fine, avviso a metà, suoni (anche a voce), schermo intero, riposo alla fine. «Torna alla seduta» lascia il timer acceso. I timer avviati dalla seduta scrivono serie e tempo nel diario; gli altri a fine timer chiedono se inserirli.</p>`)}
   ${sec('Andamento: capire se e quanto migliori',`<p>Lo trovi in <b>Esercizi → Andamento</b> (tutti gli esercizi) e nella scheda di ogni esercizio (il dettaglio).</p>
     <h3 style="margin:10px 0 4px">Le cinque misure</h3><ul>
@@ -2216,7 +2218,8 @@ function vMisure(){
         <td style="white-space:nowrap"><button class="btn" data-a="mfEdit" data-id="${esc(m.id)}">Modifica</button> <button class="btn ghost danger" data-a="mfAskDel" data-id="${esc(m.id)}">Elimina</button></td></tr>`).join('')}</tbody></table></div>
       <p class="muted small" style="margin:8px 0 0">Accanto a ogni valore la differenza rispetto alla misurazione precedente.</p>`:'<p class="muted">Ancora nessuna misurazione.</p>'}</section>`;
 }
-function vMassimali(){
+function vMassimali(){const h=vMassimaliU();return S.tfFrom?`<div class="top"><button class="btn ghost" data-a="tfBack" style="padding-left:0">← Torna a ${esc(S.tfFrom)}</button></div>`+h:h}
+function vMassimaliU(){
   if(!S.tf)S.tf=newTf();
   const sub=`<div class="seg" role="group" aria-label="Sezione" style="max-width:520px">
     <button data-a="testSub" data-v="test" aria-pressed="${S.testSub!=='misure'}">Test e massimali</button>
@@ -2296,19 +2299,19 @@ function chart(title,data,dec){
 /* ----- timer: viste ----- */
 function cfgView(m){return m==='cd'?vCfgCd():m==='ft'?vCfgFt():m==='lad'?vCfgLad():m==='rec'?vCfgRec():m==='emom'?vCfgEmom():m==='circ'?vCfgCirc():m==='tst'?vCfgTst():m==='amrap'?vCfgAmrap():m==='rt'?vCfgRt():vCfgEdt()}
 function vLibSwitch(){return `<div class="seg sm" role="group" aria-label="Come usare il timer" style="max-width:520px;margin:0 0 12px">
-  <button data-a="tLib" data-v="0" aria-pressed="${!S.tLib}">Con la seduta</button><button data-a="tLib" data-v="1" aria-pressed="${S.tLib}">Timer libero</button></div>`}
+  <button data-a="tLib" data-v="0" aria-pressed="${!S.tLib}">Timer e diario</button><button data-a="tLib" data-v="1" aria-pressed="${S.tLib}">Solo timer</button></div><p class="muted small" style="margin:-4px 0 12px">${S.tLib?'Parte subito, senza fasi. Nel diario non va niente, a meno che alla fine tu crei un WO dal timer: in quel caso registro anche la seduta di oggi.':'Cronometro della seduta, riscaldamento e defaticamento se li attivi, e i risultati vanno nel diario.'}</p>`}
 function vTimerLib(){
   if(T&&!T.done)return `<div id="runBox">${vRun()}</div>`;
   const m=S.tmode;
   let h=`<div class="top"><h1>Timer</h1></div>${vLibSwitch()}
-  <p class="muted small" style="margin:-4px 0 12px">Timer libero: parte da solo, senza seduta, senza riscaldamento o defaticamento e senza scrivere nel diario.</p>
   ${T&&T.done?`<div id="runBox" style="margin-bottom:18px">${vRun()}</div>`:''}
   <div class="seg" role="group" aria-label="Tipo di timer" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr))">
     ${[['rec','Set&amp;Pause'],['emom','EMOM'],['edt','EDT'],['circ','Circuito'],['amrap','AMRAP'],['rt','RT'],['lad','Ladder'],['ft','Per tempo'],['tst','Test'],['cd','Conto alla rovescia']].map(([k,l])=>`<button data-a="tmode" data-m="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>
   <div class="tcfg">${cfgView(m)}</div>`;
   return h;
 }
-function vTimer(){if(S.tmEdit&&!(T&&!T.done)&&!(SES&&SES.start&&SES.phase!=='done')){const h=vTmEdit();if(h)return h}
+function vTimer(){const h=vTimerU();return S.tstBack&&!(T&&!T.done)&&!(SES&&SES.phase&&SES.phase!=='done')&&!S.plan?`<div class="top"><button class="btn ghost" data-a="tstBackGo" style="padding-left:0">← Torna ai test</button></div>`+h:h}
+function vTimerU(){if(S.tmEdit&&!(T&&!T.done)&&!(SES&&SES.start&&SES.phase!=='done')){const h=vTmEdit();if(h)return h}
   if(S.tLib&&!(SES&&SES.start&&SES.phase!=='done')){S.noSesCfg=true;try{return vTimerLib()}finally{S.noSesCfg=false}}
   if(S.plan&&!S.draft&&!(SES&&SES.start&&SES.phase!=='done')){S.plan=null;S.planEdit=null}
   if(S.plan&&S.plan.run&&SES&&SES.phase==='between'&&S.plan.blocks[S.plan.cur]&&!S.plan.finito)return vPlanBetween();
@@ -2921,9 +2924,9 @@ function vPhase(){
   const st=`style="background:${col};color:${fg};--pbg:${col};--pfg:${fg}"`;
   const back=`<button class="btn" data-a="toSession">Sedute</button>`;
   if(k==='pre')return `<div class="run full" ${st}>${sesTop('Riscaldamento')}
-    <div class="r-main"><p class="ex-now">Pronto per il riscaldamento?</p><p class="sub">${c.warmMode==='fix'?`Durata ${fmtN(num(c.warmMin)||0,1)}′`:'Finisce quando lo dici tu'}</p></div>
+    <div class="r-main"><p class="ex-now">${SES.test?'Riscaldamento prima del test?':'Pronto per il riscaldamento?'}</p><p class="sub">${c.warmMode==='fix'?`Durata ${fmtN(num(c.warmMin)||0,1)}′`:'Finisce quando lo dici tu'}</p></div>
     <div class="r-side"><div class="ctl"><button class="btn primary big" data-a="sesWarm">Inizia riscaldamento</button></div>
-    <div class="ctl ctl2"><button class="btn" data-a="sesSkipWarm">Salta, inizia l’allenamento</button><button class="btn" data-a="sesCancel">Annulla</button></div></div></div>`;
+    <div class="ctl ctl2"><button class="btn" data-a="sesSkipWarm">${SES.test?'No, inizia il test':'Salta, inizia l’allenamento'}</button><button class="btn" data-a="sesCancel">Annulla</button></div></div></div>`;
   if(k==='cool'&&isPos()){const q=posClock(Date.now()),sg=q.seg,cnt=c.pos.length,nx=q.segs[q.k+1],nxPos=nx&&(nx.tr?q.segs[q.k+2]:nx);
     const bg=sg.tr?'#E2E8F0':col,fg2=fgFor(bg),st2=`style="background:${bg};color:${fg2};--pbg:${bg};--pfg:${fg2}"`;
     return `<div class="run full" id="runPanel" ${st2}>${sesTop('Stretching')}
@@ -3515,6 +3518,7 @@ const A={
     enterFs();
     if(S.tLib&&!sesActive()){T=null;S.finNext=false;S.tc.from=null;S.tc.rec.links=null;S.tc.emom.link=null;S.tc.edt.link=null;S.tc.circ.links=null;S.tc.amrap.link=null;S.tc.rt.link=null;S.tc.ft.link=null;tStart();if(T)T.free=true;render();return}
     if(!sesActive()){sesNew();const c=SES.cfg;
+      if(S.tmode==='tst'||(S.tmode==='ft'&&S.tc.ft.test)){SES.test=1;SES.phase='pre';sesSave();render();return}
       if(c.warmOn&&c.warmAuto)return startWarm();
       if(c.warmOn){SES.phase='pre';sesSave();render();return}
       return startTrain()}
@@ -3700,7 +3704,7 @@ const A={
   setProgM(el){S.progM=el.dataset.v;render()},
   setAgg(el){S.progAgg=el.dataset.v;render()},
   exBack(){S.exIconOpen=false;S.exSel='';render();window.scrollTo(0,0)},
-  newTest(el){S.tf=newTf();S.tf.n=el.dataset.n;S.tab='massimali';render();window.scrollTo(0,0)},
+  newTest(el){S.tf=newTf();S.tf.n=el.dataset.n;S.tfFrom=el.dataset.n;S.testSub='test';S.tab='massimali';render();window.scrollTo(0,0)},
   tfTipo(el){const f=S.tf;f.tipo=el.dataset.v;if(f.tipo==='ft'&&!f.ftItems){const P=ftCur(f);f.ftId=P.id;f.ftNome=P.nome;f.ftItems=clone(P.items)}
     if((f.tipo==='brz'||f.tipo==='maxrep')&&!num(f.bw)){const b=lastBW(f.n);if(b)f.bw=b}
     if(f.tipo==='brz'&&!num(f.rep))f.rep=5;
@@ -3715,7 +3719,7 @@ const A={
   tfFtNew(el){closeSheet();const P=ftSavePerc(S.tf,true);if(!P)return;if(el&&el.dataset.go){ftLaunch(P);return}render();sheet(`<h3>Nuovo percorso salvato</h3><p class="muted">«${esc(P.nome)}» ora è tra i percorsi; «${esc(ftTests()[0].nome)}» resta com’era.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
   tfFtDelP(){const P=ftCur(S.tf);confirmSheet(`Eliminare il percorso «${esc(P.nome)}»?`,'I test già registrati restano.','Elimina','tfFtDelNow')},
   tfFtDelNow(){closeSheet();const f=S.tf,id=ftCur(f).id;S.cfg.ftTests=ftTests().filter(x=>x.id!==id);saveCfg();const P=ftTests()[0];f.ftId=P.id;f.ftNome=P.nome;f.ftItems=clone(P.items);render()},
-  tstFromForm(){const f=S.tf,c=S.tc.tst;
+  tstFromForm(){const f=S.tf,c=S.tc.tst;S.tstBack=1;
     if(f.tipo==='ft'){if(ftFormDirty(f)){sheet(`<h3>Hai cambiato il percorso</h3><p class="muted">Vuoi aggiornare «${esc(ftCur(f).nome)}» con queste modifiche oppure salvarlo come un percorso nuovo?</p>
       <div class="row" style="margin-top:14px"><button class="btn primary" data-a="tfFtUpd" data-go="1">Aggiorna «${esc(ftCur(f).nome)}»</button><button class="btn" data-a="tfFtNew" data-go="1">Salva come nuovo</button><button class="btn" data-a="closeSheet">Annulla</button></div>`);return}
       ftLaunch(ftCur(f));return}c.tipo=f.tipo;c.n=f.n;c.kg=f.kg;c.rif=f.rif;c.rifTouched=!!f.rifTouched;
@@ -3760,7 +3764,7 @@ const A={
       msg=`${esc(n)}: 1RM ${fmtN(t.rm,1)} kg, usato dal ${fmtD(t.from)}.${c?` Ho aggiornato la % 1RM in ${c} ${c===1?'esercizio':'esercizi'} delle sedute da quella data.`:''}`}
     else{S.tests.set(t.id,t);await saveTestDoc(t);msg=`${esc(n)}: ${esc(testDesc(t))}.`}
     S.tf=newTf();render();
-    sheet(`<h3>Test salvato</h3><p class="muted">${msg}</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`);
+    sheet(`<h3>Test salvato</h3><p class="muted">${msg}</p><div class="row" style="margin-top:14px">${S.tfFrom?`<button class="btn primary" data-a="tfBack">Torna a ${esc(S.tfFrom)}</button><button class="btn" data-a="closeSheet">Resta nei test</button>`:'<button class="btn primary" data-a="closeSheet">Ok</button>'}</div>`);
   },
   defRebuild(){confirmSheet('Ricalcolare i massimali di default?','Li ricavo di nuovo dalle ultime settimane dello storico; i tuoi test non vengono toccati.','Ricalcola','defRebuildNow')},
   defRebuildNow(){closeSheet();const n=ensureDefaults(true);render();sheet(`<h3>Fatto</h3><p class="muted">${n} massimali di default ricalcolati.</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
@@ -4324,7 +4328,8 @@ function vTmEdit(){const E=S.tmEdit;if(!E||!E.ses)return vTmEditOld();const d=S.
 function rtUsed(id){let n=rtUsedOld(id);const chk=s=>{if(s&&s.ts&&s.ts.sess&&s.ts.sess.rid===id)n++};S.hist.forEach(chk);(S.progs||[]).forEach(s=>{if(!S.hist.includes(s))chk(s)});Object.values(S.cfg.woTpl||{}).forEach(chk);return n}
 
 /* protocolli: si mostra solo la descrizione */
-function pLabel(P){const nm=pName(P),L=protoList(),same=L.filter(x=>x.id!==P.id&&pName(x)===nm);if(!same.length)return nm;
+function pLabel(P){if(!RGN.on||!P||!P.id)return pLabelR(P);let v=RGN.lb.get(P.id);if(v===undefined){v=pLabelR(P);RGN.lb.set(P.id,v)}return v}
+function pLabelR(P){const nm=pName(P),L=protoList(),same=L.filter(x=>x.id!==P.id&&pName(x)===nm);if(!same.length)return nm;
   const a=pAuto(P);if(P.nome&&a!==nm&&!same.some(x=>pAuto(x)===a))return `${nm} · ${a}`;
   const all=[P,...same].sort((x,y)=>String(x.id).localeCompare(String(y.id)));return `${nm} (${all.indexOf(P)+1})`}
 function pBaseName(code){const B=code&&[...S.protos.values()].find(x=>x&&x.code===code);return B?pName(B):'il protocollo di partenza'}
@@ -5763,7 +5768,9 @@ function pTier(name,iso,skipId){if(!PCTX||pwUni(name))return null;const c=PCTX,T
 function lastOf(name,beforeIso,skipId){return lastOfRaw(name,beforeIso,skipId,pTier(name,beforeIso,skipId))}
 function stepHist(name,iso,skipId){const H=stepHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
 function edtHist(name,iso,skipId){const H=edtHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
-function exFromHistory(name,iso,skipId){if(!PCTX&&skipId&&S.draft&&S.draft.id===skipId&&S.draft.wo)return pWith({wo:S.draft.wo},()=>exFromHistoryJ(name,iso,skipId));return exFromHistoryJ(name,iso,skipId)}
+function exFromHistory(name,iso,skipId){const e=exFromHistoryP(name,iso,skipId);
+  if(e&&!e.pctMan&&e.pct!=null&&!maxFor(name,iso)){const L=lastOf(name,iso,skipId);if(L&&L.e.pctMan&&num(L.e.pct)===num(e.pct))e.pctMan=true;else e.pct=null}return e}
+function exFromHistoryP(name,iso,skipId){if(!PCTX&&skipId&&S.draft&&S.draft.id===skipId&&S.draft.wo)return pWith({wo:S.draft.wo},()=>exFromHistoryJ(name,iso,skipId));return exFromHistoryJ(name,iso,skipId)}
 
 /* ---------- v1.6l: progressione insieme nei gruppi ---------- */
 function gsInfo(d,e){if(!e||e.fin||e.step!=null||Array.isArray(e.lad)||e.maxR||e._edt||(e.pid&&isFtP(S.protos.get(e.pid))))return null;
@@ -5796,7 +5803,7 @@ function vProgWo(e,i,cfg){if(!e||!e.n)return '';const u=cfg.progWo==='uni';
 function pwSet(i,v){const d=S.draft,e=d&&d.ex[i];if(!e||!e.n)return;const c=S.cfg.esercizi[e.n]=S.cfg.esercizi[e.n]||{};if(v==='uni')c.progWo='uni';else delete c.progWo;saveCfg();
   if(!isExec(d)&&!(e.s||[]).some(x=>x[1])&&!e.fin&&e.step==null&&!Array.isArray(e.lad)&&!e._edt&&!e.maxR){
     const x=pWith({wo:d.wo,pid:e.pid},()=>exFromHistoryJ(e.n,d.d,d.id));
-    if(x&&x.step==null&&!Array.isArray(x.lad)){['b','k','kg','z','pct'].forEach(k=>{e[k]=x[k]});e._why=x._why;if(x._alt)e._alt=x._alt;else delete e._alt;delete e._altOn;delete e._gsW;const n0=(e.s||[]).length||(x.s||[]).length||4;e.s=[];setN(e,n0);syncSets(e);try{grpSync(d)}catch(z){}scheduleSave()}}
+    if(x&&x.step==null&&!Array.isArray(x.lad)){['b','k','kg','z'].forEach(k=>{e[k]=x[k]});if(!e.pctMan){e.pct=x.pct??null;autoPct(e,d.d)}e._why=x._why;if(x._alt)e._alt=x._alt;else delete e._alt;delete e._altOn;delete e._gsW;const n0=(e.s||[]).length||(x.s||[]).length||4;e.s=[];setN(e,n0);syncSets(e);try{grpSync(d)}catch(z){}scheduleSave()}}
   render()}
 
 /* ---------- v1.6n: «Componi con la guida» per i programmi ---------- */
@@ -5838,7 +5845,7 @@ function vPzStep2(){const W=S.pz,SL=pzSlots();
     return `<div style="padding:8px 0;border-bottom:1px dashed var(--line)"><label class="f" style="margin:0">${esc(s.lbl)}${s.lim?` <span class="muted small">(hai ${s.lim}′)</span>`:''}<select data-f="pz:slot:${s.k}">${pzOpt(wo)}</select></label>
      ${x?`<p class="small" style="margin:4px 0 0">${pzMain(x).map(e=>`${exIcon(e.n,18)} ${esc(e.n)}`).join(' · ')||'<span class="muted">Nessun esercizio</span>'}${m?` · <b>≈ ${m}′</b>`:''}</p>${over?`<p class="warnx small" style="margin:2px 0 0">Dura circa ${m}′: più dei ${s.lim}′ che hai.</p>`:''}`:''}</div>`}).join('')}
    <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="pzNewWo">Componi un nuovo WO con la guida</button></div></section>`}
-function pzWeek(){const W=S.pz,SL=pzSlots();const ex={},woEx={};
+function pzWeek(){const W=S.pz,SL=pzSlots();const ex={};
   SL.forEach(s=>{const wo=W.slots[s.k];const x=pzWo(wo);if(!x)return;pzMain(x).forEach(e=>{const n=(e.s&&e.s.length)||e.ns||(Array.isArray(e.lad)?e.lad.length:0);const o=ex[e.n]=ex[e.n]||{n:e.n,sets:0,wos:new Set(),inol:null};o.sets+=n;o.wos.add(wo);const q=inolPlan(e);if(q!=null)o.inol=(o.inol||0)+q})});
   return {SL,ex:Object.values(ex)}}
 function vPzStep3(){const W=S.pz,{SL,ex}=pzWeek(),warn=[],nseq=SL.filter(s=>!s.w).length;let tot=0;
@@ -5953,7 +5960,8 @@ function rpeProp(s){const L=(s.ex||[]).filter(e=>e.st!=='Non eseguito'&&(e.s||[]
 function sMin(s){if(s.tempi&&num(s.tempi.tot)>0)return {min:num(s.tempi.tot)/60,src:'timer'};
   if(num(s.durMan)>0)return {min:num(s.durMan),src:'a mano',est:true};let E=null;try{E=estOf(s)}catch(x){}if(E&&E.total>0)return {min:E.total/60,src:'stima',est:true};if(s.hr&&num(s.hr.min)>0)return {min:num(s.hr.min),src:'orologio'};
   const t=(s.ex||[]).reduce((a,e)=>a+(num(e.t)||0),0);return t>0?{min:t,src:'esercizi',est:true}:null}
-function inolOf(e){const p=num(e.pct);if(!(p>0.3&&p<1)||e.st==='Non eseguito'||e.aV)return null;const den=100-p*100;let v=0,n=0;(e.s||[]).forEach(x=>{if(!['ok','fat','ko'].includes(x[1]))return;const r=num(x[0]);if(r>0){v+=r/den;n++}});return n?v:null}
+const pctOk=(e,iso)=>!!(e&&(e.pctMan||maxFor(e.n,iso||'9999-12-31')));
+function inolOf(e,iso){const p=num(e.pct);if(!(p>0.3&&p<1)||e.st==='Non eseguito'||e.aV||!pctOk(e,iso))return null;const den=100-p*100;let v=0,n=0;(e.s||[]).forEach(x=>{if(!['ok','fat','ko'].includes(x[1]))return;const r=num(x[0]);if(r>0){v+=r/den;n++}});return n?v:null}
 const inolF=v=>v==null?'':v<0.4?'leggero':v<=1?'giusto':v<=2?'pesante':'molto pesante';
 function keytel(hr,P,min){if(!(hr>0)||!P.kg||P.age==null||!P.sex)return null;const k=P.sex==='F'?(-20.4022+0.4472*hr-0.1263*P.kg+0.074*P.age):(-55.0969+0.6309*hr+0.1988*P.kg+0.2017*P.age);return Math.max(0,k/4.184*min)}
 function trimpAvg(hr,P,min){if(!(hr>0)||!P.fcm)return null;const r0=P.fcr||60,x=(hr-r0)/(P.fcm-r0);if(!(x>0))return 0;const y=Math.min(1,x);return min*y*(P.sex==='F'?0.86*Math.exp(1.67*y):0.64*Math.exp(1.92*y))}
@@ -5983,7 +5991,8 @@ function vHrBoxQ(d){const h=d.hr||{},P=ldProf(d.d),z=Array.isArray(h.zones)?h.zo
       <p class="muted small" style="margin:4px 0 0">${z.map((t,i)=>`Z${i+1} ${Math.round(t/60)}′`).join(' · ')}</p>`:''}
     ${!(S.cfg.profilo||{}).fcm||!(S.cfg.profilo||{}).fcr?`<p class="muted small" style="margin:6px 0 0">Per TRIMP e zone più precise scrivi FC a riposo e FC massima nel Profilo (Test › Dati biometrici).</p>`:''}</details>`}
 function vLoadBox(d){const v=sLoad(d);if(!v)return '';const c=(l,x)=>`<div><span>${l}</span><b>${x}</b></div>`;
-  const rows=d.ex.map(e=>({e,i:inolOf(e),m:metrics(e,true)})).filter(x=>x.i!=null);
+  const rows=d.ex.map(e=>({e,i:inolOf(e,d.d),m:metrics(e,true)})).filter(x=>x.i!=null);
+  const over=d.ex.filter(e=>num(e.pct)>=1&&pctOk(e,d.d)&&!e.aV&&e.st!=='Non eseguito'&&(e.s||[]).some(x=>['ok','fat','ko'].includes(x[1])));
   const opts=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${Math.round(v.rpe||0)===n&&!v.rpeAuto?'selected':''}>${n}${n===1?' · molto facile':n===3?' · moderato':n===5?' · duro':n===7?' · molto duro':n===9?' · quasi al massimo':n===10?' · massimo':''}</option>`).join('');
   return `<div class="ldbox"><h3 style="margin:14px 0 6px">Carico e calorie</h3>
    <div class="metrics" style="border-top:0;padding-top:0;margin-top:4px">${c('Durata',v.min?`${v.minEst?'≈ ':''}${Math.round(v.min)}′`:'–')}${c('Calorie',v.kcal!=null?`${v.kcalSrc==='orologio'?'':'≈ '}${fmtN(v.kcal)} kcal`:'–')}${c('Fatica (1–10)',v.rpe!=null?fmtN(v.rpe,1).replace(/,0$/,''):'–')}${c('Carico della seduta',v.load!=null?fmtN(v.load):'–')}${v.trimp!=null?c('TRIMP',fmtN(v.trimp)):''}${d.hr&&num(d.hr.avg)?c('FC media',fmtN(num(d.hr.avg))):''}</div>
@@ -5991,6 +6000,7 @@ function vLoadBox(d){const v=sLoad(d);if(!v)return '';const c=(l,x)=>`<div><span
    <p class="muted small" style="margin:4px 0 0">Carico = fatica × minuti (metodo sRPE). Calorie: ${v.kcal==null?(v.P.kg?'servono i minuti':'registra il peso in Test › Dati biometrici'):v.kcalSrc==='orologio'?'dall’orologio':v.kcalSrc==='frequenza cardiaca'?'dalla frequenza cardiaca media, peso, età e sesso':`stima con i MET del protocollo (≈ ${fmtN(v.met,1)}), peso ${fmtN(v.P.kg,1).replace(/,0$/,'')} kg e durata${v.minEst?' stimata':''}: ±20–30%`}.</p>
    ${rows.length?`<div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Esercizio</th><th>Tonnellaggio</th><th>INOL</th><th></th></tr></thead><tbody>${rows.map(({e,i,m})=>`<tr><td style="font-family:var(--f-text);font-size:15px">${exIcon(e.n,20)} ${esc(e.n)}</td><td>${fmtN(m.ton)}</td><td>${fmtN(i,2)}</td><td class="small">${inolF(i)}</td></tr>`).join('')}</tbody></table></div>
    <p class="muted small" style="margin:4px 0 0">INOL = ripetizioni ÷ (100 − %1RM), per serie: sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante.</p>`:''}
+   ${over.length?`<p class="warnx small" style="margin:6px 0 0">${over.map(e=>esc(e.n)).join(', ')}: il carico è al ${over.map(e=>pctTxt(num(e.pct))).join('/')}% del massimale, quindi l’INOL non si può calcolare. Probabilmente il massimale è vecchio: aggiornalo in Massimali (un test o un massimale nuovo).</p>`:''}
    ${vHrBox(d)}</div>`}
 /* settimana */
 function ldDays(to,n){const out=new Map();const from=isoMinus(to,n-1);for(const s of S.hist){if(s.d>to)continue;if(s.d<from)break;const v=sLoad(s);if(!v)continue;const o=out.get(s.d)||{load:0,kcal:0,n:0};o.load+=v.load||0;o.kcal+=v.kcal||0;o.n++;out.set(s.d,o)}return out}
@@ -6009,7 +6019,8 @@ function vLoadWeek(){let L;try{L=ldWeek()}catch(x){return ''}if(!L.W.some(w=>w.n
 /* esercizio */
 
 /* FIT */
-function fitParse(buf){const dv=new DataView(buf),L=buf.byteLength;if(L<14)throw new Error('File troppo corto');const hs=dv.getUint8(0);
+function fitParse(buf){try{return fitParse0(buf)}catch(x){if(x instanceof RangeError)throw new Error('Il file FIT è incompleto o danneggiato');throw x}}
+function fitParse0(buf){const dv=new DataView(buf),L=buf.byteLength;if(L<14)throw new Error('File troppo corto');const hs=dv.getUint8(0);if(hs!==12&&hs!==14)throw new Error('Non è un file FIT');
   if(String.fromCharCode(dv.getUint8(8),dv.getUint8(9),dv.getUint8(10),dv.getUint8(11))!=='.FIT')throw new Error('Non è un file FIT');
   const end=Math.min(L,hs+dv.getUint32(4,true));let p=hs,last=0;const defs={},rec=[],ses=[],dev={};
   const SZ={0:1,1:1,2:1,3:2,4:2,5:4,6:4,7:1,8:4,9:8,10:1,11:2,12:4,13:1,14:8,15:8,16:8};
@@ -6045,7 +6056,7 @@ details.ldw summary{cursor:pointer;padding:4px 0}.ldw .two{display:grid;grid-tem
 function ldField(kind,a,v){const d=S.draft;if(!d)return;
   if(kind==='srpe'){const n=num(v);if(n>0)d.rpeS=n;else delete d.rpeS;scheduleSave();const el=$('#sessSum');if(el)el.innerHTML=vSessSum(d,true);return}
   if(kind==='hrm'&&a==='ini'){if(d.hr){if(v)d.hr.ini=v;else delete d.hr.ini;LDC.delete(d.id);scheduleSave()}return}
-  if(kind==='hrm'){const h=d.hr||{src:'man'};const n=num(v);if(n>0)h[a]=n;else delete h[a];if(h.src==='fit'&&a==='kcal'){}const has=['kcal','avg','max','min'].some(k=>h[k]!=null)||h.zones;if(has)d.hr=h;else delete d.hr;scheduleSave();return}}
+  if(kind==='hrm'){const h=d.hr||{src:'man'};const n=num(v);if(n>0)h[a]=n;else delete h[a];const has=['kcal','avg','max','min'].some(k=>h[k]!=null)||h.zones;if(has)d.hr=h;else delete d.hr;scheduleSave();return}}
 setTimeout(()=>Object.assign(A,{
   fitPick(){const f=$('#fitImp');if(f)f.click()},
   hrDel(){const d=S.draft;if(!d)return;delete d.hr;scheduleSave();render()}
@@ -6059,8 +6070,10 @@ function hrS5(F){if(!F.rec.length)return null;const t0=F.rec[0][0],n=Math.ceil((
 const hmOf=ms=>{const d=new Date(ms);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
 function hrWin(d){const h=d.hr;if(!h||!Array.isArray(h.s5)||!h.t0)return null;const T0=h.t0,T1=h.t0+h.s5.length*5000,tot=d.tempi&&num(d.tempi.tot)>0?num(d.tempi.tot)*1000:num(d.durMan)>0?num(d.durMan)*60000:(()=>{let E=null;try{E=estOf(d)}catch(x){}return E&&E.total>0?E.total*1000:null})();
   if(d.tempi&&d.tempi.ini&&d.tempi.fin&&d.tempi.fin>T0&&d.tempi.ini<T1)return {a:Math.max(T0,d.tempi.ini),b:Math.min(T1,d.tempi.fin),how:'timer'};
-  if(h.ini&&tot){const [hh,mm]=String(h.ini).split(':').map(Number);const b0=new Date(T0);b0.setHours(hh,mm,0,0);let a=b0.getTime();if(a<T0-12*3600e3)a+=864e5;const A1=Math.max(T0,a),B1=Math.min(T1,a+tot);if(B1-A1>=60000)return {a:A1,b:B1,how:'ora'};var bad=true}
-  if(tot&&tot<T1-T0){const a=T0+(T1-T0-tot)/2;return {a,b:a+tot,how:'stima',bad:typeof bad!=='undefined'}}return null}
+  let bad=false;
+  if(h.ini&&tot){const [hh,mm]=String(h.ini).split(':').map(Number);const b0=new Date(T0);b0.setHours(hh,mm,0,0);let a=b0.getTime();if(a<T0-12*3600e3)a+=864e5;const A1=Math.max(T0,a),B1=Math.min(T1,a+tot);if(B1-A1>=60000)return {a:A1,b:B1,how:'ora'};bad=true}
+  if(tot&&tot<T1-T0){const a=T0+(T1-T0-tot)/2;return {a,b:a+tot,how:'stima',bad}}
+  if(tot)return {a:T0,b:T1,how:'tutta',bad};return null}
 function hrStats(d,P,a,b){const h=d.hr;let n=0,sum=0,mx=0,tr=0,kj=0;const z=[0,0,0,0,0],r0=P.fcr||60;
   h.s5.forEach((v,k)=>{const t=h.t0+k*5000;if(t<a||t>=b||!(v>0))return;n++;sum+=v;if(v>mx)mx=v;
     if(P.fcm){const pc=v/P.fcm;z[pc<0.6?0:pc<0.7?1:pc<0.8?2:pc<0.9?3:4]+=5;const x=Math.max(0,Math.min(1,(v-r0)/(P.fcm-r0)));tr+=5/60*x*(P.sex==='F'?0.86*Math.exp(1.67*x):0.64*Math.exp(1.92*x))}
@@ -6071,12 +6084,12 @@ function hrSess(d){const h=d.hr;if(!h||!Array.isArray(h.s5))return null;const P=
   return {all,s,W,kcal}}
 function sLoad(s){const v=sLoadQ(s);if(!v||!s.hr)return v;const H=hrSess(s);if(!H||!H.s)return v;const o={...v};
   if(H.kcal!=null){o.kcal=H.kcal;o.kcalSrc=num(s.hr.kcal)>0?'orologio, solo la seduta':'frequenza cardiaca, solo la seduta'}if(H.s.trimp!=null)o.trimp=H.s.trimp;o.hrAvg=H.s.avg;return o}
-function vHrBox(d){const h=d.hr;const base=vHrBoxQ(d);if(!h||!Array.isArray(h.s5))return base;const H=hrSess(d);if(!H)return base;const P=ldProf(d.d),W=H.W;
+function vHrBox(d){const h=d.hr;const base=vHrBoxQ(d);if(!h||!Array.isArray(h.s5))return base;const H=hrSess(d);if(!H)return base;const W=H.W;
   const zb=Z=>Z?`<div class="zbar">${Z.map((t,i)=>t?`<i style="flex:${t};background:${ZCOL[i]}" title="Z${i+1}"></i>`:'').join('')}</div><p class="muted small" style="margin:4px 0 0">${Z.map((t,i)=>`Z${i+1} ${Math.round(t/60)}′`).join(' · ')}</p>`:'';
   const ex=!(d.tempi&&d.tempi.ini);
   const box=`<div class="hrsess"><p class="small" style="margin:8px 0 2px"><b>Tutta la registrazione</b> (${hmOf(h.t0)}–${hmOf(h.t0+h.s5.length*5000)}, ${Math.round(H.all.min)}′): ${num(h.kcal)>0?`${fmtN(num(h.kcal))} kcal · `:''}FC media ${H.all.avg} · max ${H.all.max}${H.all.trimp!=null?` · TRIMP ${H.all.trimp}`:''}</p>
-   ${H.s?`<p class="small" style="margin:6px 0 2px"><b>Solo la seduta</b> (${hmOf(W.a)}–${hmOf(W.b)}, ${Math.round(H.s.min)}′${W.how==='stima'?', orario stimato':''}): ${H.kcal!=null?`≈ ${fmtN(H.kcal)} kcal · `:''}FC media ${H.s.avg} · max ${H.s.max}${H.s.trimp!=null?` · TRIMP ${H.s.trimp}`:''}</p>${zb(H.s.zones)}`:'<p class="muted small">Per separare la seduta dallo spogliatoio serve la durata della seduta (timer).</p>'}
-   ${ex&&W?`<label class="f" style="max-width:220px;margin-top:8px">La seduta è iniziata alle<input type="time" value="${esc(h.ini||(W?hmOf(W.a):''))}" data-f="hrm:ini"></label><p class="muted small" style="margin:2px 0 0">${d.tempi&&num(d.tempi.tot)>0?'Il timer non ha salvato l’orario di inizio':'Questa seduta non ha i tempi del timer: uso la durata stimata'}${W&&W.bad?`: <span class="warnx">l’ora scritta è fuori dalla registrazione (${hmOf(h.t0)}–${hmOf(h.t0+h.s5.length*5000)})</span>, per ora la stimo`:W&&W.how==='stima'?': per ora lo stimo mettendo la seduta a metà della registrazione':''}. Dalle prossime sedute fatte con il timer l’orario è preciso.</p>`:''}
+   ${H.s?`<p class="small" style="margin:6px 0 2px"><b>Solo la seduta</b> (${hmOf(W.a)}–${hmOf(W.b)}, ${Math.round(H.s.min)}′${W.how==='stima'?', orario stimato':W.how==='tutta'?', tutta la registrazione':''}): ${H.kcal!=null?`≈ ${fmtN(H.kcal)} kcal · `:''}FC media ${H.s.avg} · max ${H.s.max}${H.s.trimp!=null?` · TRIMP ${H.s.trimp}`:''}</p>${zb(H.s.zones)}`:'<p class="muted small">Per separare la seduta dallo spogliatoio serve la durata della seduta (timer).</p>'}
+   ${ex&&W?`<label class="f" style="max-width:220px;margin-top:8px">La seduta è iniziata alle<input type="time" value="${esc(h.ini||(W?hmOf(W.a):''))}" data-f="hrm:ini"></label><p class="muted small" style="margin:2px 0 0">${d.tempi&&num(d.tempi.tot)>0?'Il timer non ha salvato l’orario di inizio':'Questa seduta non ha i tempi del timer: uso la durata stimata'}${W&&W.bad?`: <span class="warnx">l’ora scritta è fuori dalla registrazione (${hmOf(h.t0)}–${hmOf(h.t0+h.s5.length*5000)})</span>, per ora la stimo`:W&&W.how==='stima'?': per ora lo stimo mettendo la seduta a metà della registrazione':W&&W.how==='tutta'?': la seduta dura almeno quanto la registrazione, quindi la conto tutta':''}. Dalle prossime sedute fatte con il timer l’orario è preciso.</p>`:''}
    <p class="muted small" style="margin:4px 0 0">Calorie, FC, zone e TRIMP del carico contano solo la seduta: il tempo nello spogliatoio resta fuori.</p></div>`;
   return base.replace(/<p class="small" style="margin:8px 0 4px">Tempo nelle zone[\s\S]*?<\/p>\s*<div class="zbar">[\s\S]*?<\/div>\s*<p class="muted small" style="margin:4px 0 0">[^<]*<\/p>/,'').replace('</details>',box+'</details>')}
 document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.dataset&&el.dataset.f==='hrm:ini'&&S.draft){const x=$('#sessSum');if(x)x.innerHTML=vSessSum(S.draft,true)}});
@@ -6084,7 +6097,7 @@ document.addEventListener('change',ev=>{const el=ev.target;if(el&&el.dataset&&el
 /* ---------- v1.6s: andamento INOL (seduta e settimana) e INOL previsto nel programma ---------- */
 const INOLW=v=>v==null?'':v<2?'leggera':v<=3?'buona':v<=4?'dura':'molto dura';
 const INOLC=v=>v==null?'var(--muted)':v<0.4?'#0284C7':v<=1?'#16A34A':v<=2?'#F59E0B':'#DC2626';
-function inolSeries(n,from){const m=new Map();for(const s of S.hist){if(s.d<from)break;for(const e of s.ex||[]){if(e.n!==n||e.fin||!(e.s||[]).some(x=>x[1]))continue;const i=inolOf(e);if(i==null)continue;
+function inolSeries(n,from){const m=new Map();for(const s of S.hist){if(s.d<from)break;for(const e of s.ex||[]){if(e.n!==n||e.fin||!(e.s||[]).some(x=>x[1]))continue;const i=inolOf(e,s.d);if(i==null)continue;
   const o=m.get(s.id)||{d:s.d,wo:s.wo||'',v:0,pct:num(e.pct),reps:0,kg:num(e.kg)};o.v+=i;o.reps+=(e.s||[]).filter(x=>['ok','fat','ko'].includes(x[1])).reduce((a,x)=>a+(num(x[0])||0),0);m.set(s.id,o)}}
   return [...m.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 function inolChart(title,pts,bands,lab,tip){if(pts.length<2)return '';const W=640,H=230,L=46,R=12,T=12,B=30,xs=pts.map(p=>isoUTC(p.d)),x0=Math.min(...xs),x1=Math.max(...xs);
@@ -6099,21 +6112,26 @@ function inolChart(title,pts,bands,lab,tip){if(pts.length<2)return '';const W=64
    ${pts.map((p,i)=>`<g data-tip="${esc(tip(p))}"><circle cx="${X(xs[i])}" cy="${Y(p.v)}" r="12" fill="transparent"/><circle cx="${X(xs[i])}" cy="${Y(p.v)}" r="5.5" fill="${p.c||'var(--ink)'}" stroke="var(--surface)" stroke-width="1.5"/></g>`).join('')}
   </svg><p class="tip small muted" aria-live="polite">Tocca un punto per i dettagli.</p></div>`}
 function vExLoad(n){const from=periodStart(),sr=inolSeries(n,from);
-  const ton=[];for(const s of S.hist){if(s.d<from)break;for(const e of s.ex||[])if(e.n===n&&!e.fin&&e.st!=='Non eseguito'&&(e.s||[]).some(x=>x[1])){const m=metrics(e,true);if(m.ton)ton.push({d:s.d,ton:m.ton,i:inolOf(e)})}if(ton.length>=10)break}
-  if(!sr.length&&!ton.length)return '';
+  const ton=[];for(const s of S.hist){if(s.d<from)break;for(const e of s.ex||[])if(e.n===n&&!e.fin&&e.st!=='Non eseguito'&&(e.s||[]).some(x=>x[1])){const m=metrics(e,true);if(m.ton)ton.push({d:s.d,ton:m.ton,i:inolOf(e,s.d)})}if(ton.length>=10)break}
+  const ovr=[];for(const s of S.hist){if(s.d<from)break;for(const e of s.ex||[])if(e.n===n&&!e.fin&&!e.aV&&num(e.pct)>=1&&pctOk(e,s.d)&&(e.s||[]).some(x=>['ok','fat','ko'].includes(x[1])))ovr.push(s.d)}
+  if(!sr.length&&!ton.length&&!ovr.length)return '';
   const wk=new Map();sr.forEach(p=>{const k=mondayOf(p.d),o=wk.get(k)||{d:k,v:0,n:0};o.v+=p.v;o.n++;wk.set(k,o)});const W=[...wk.values()].sort((a,b)=>a.d<b.d?-1:1);
   const lastW=W.length?W[W.length-1]:null,last=sr.length?sr[sr.length-1]:null;
   return `<section class="card"><h3 style="margin-bottom:8px">INOL: quanto è stressante</h3>
-   ${sr.length?`<p class="lead2" style="margin:0 0 6px">Ultima seduta ${fmtD(last.d)}: <b style="color:${INOLC(last.v)}">${fmtN(last.v,2)}</b> (${inolF(last.v)})${lastW?` · settimana del ${fmtD(lastW.d)}: <b>${fmtN(lastW.v,2)}</b> (${INOLW(lastW.v)})`:''}.</p>`:'<p class="muted small">Serve la %1RM (massimale nei Test) per calcolare l’INOL.</p>'}
+   ${sr.length?`<p class="lead2" style="margin:0 0 6px">Ultima seduta ${fmtD(last.d)}: <b style="color:${INOLC(last.v)}">${fmtN(last.v,2)}</b> (${inolF(last.v)})${lastW?` · settimana del ${fmtD(lastW.d)}: <b>${fmtN(lastW.v,2)}</b> (${INOLW(lastW.v)})`:''}.</p>`:'<p class="muted small">Serve la %1RM (massimale nei Test) per calcolare l’INOL.</p>'}${ovr.length?`<p class="warnx small" style="margin:0 0 6px">In ${ovr.length} ${ovr.length===1?'seduta':'sedute'} (l’ultima il ${fmtD(ovr[0])}) il carico è uguale o superiore al massimale${(()=>{const t=maxFor(n,todayIso());return t?` (${fk(t.rm)} kg)`:''})()}: lì l’INOL non si può calcolare. Aggiorna il massimale in Massimali.</p>`:''}
    ${inolChart('INOL per seduta',sr.map(p=>({...p,c:INOLC(p.v)})),[[0.4,'#0284C7'],[1,'#16A34A'],[2,'#F59E0B']],fmtD,p=>`${fmtD(p.d)}${p.wo?` · WO ${p.wo}`:''}: INOL ${fmtN(p.v,2)} (${inolF(p.v)}) · ${p.reps} rip. al ${Math.round(p.pct*100)}% 1RM${p.kg?` · ${fk(p.kg)} kg`:''}`)}
    ${inolChart('INOL a settimana',W.map(w=>({...w,c:w.v<2?'#0284C7':w.v<=3?'#16A34A':w.v<=4?'#F59E0B':'#DC2626'})),[[2,'#0284C7'],[3,'#16A34A'],[4,'#F59E0B']],d=>typeof wkLab==='function'?wkLab(d):fmtD(d),w=>`Settimana del ${fmtD(w.d)}: INOL ${fmtN(w.v,2)} (${INOLW(w.v)}) in ${w.n} ${w.n===1?'seduta':'sedute'}`)}
    <p class="muted small" style="margin:6px 0 0">INOL = ripetizioni ÷ (100 − %1RM), sommato sulle serie. Per seduta: sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante. A settimana (somma delle sedute, anche in WO diversi): sotto 2 leggera, 2–3 buona, 3–4 dura, oltre 4 difficile da reggere a lungo. Sono indicazioni, non regole.</p>
    ${ton.length?`<details style="margin-top:8px"><summary class="small">Ultime ${ton.length} sedute: tonnellaggio e INOL</summary><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Data</th><th>Tonnellaggio</th><th>INOL</th><th></th></tr></thead><tbody>${ton.map(x=>`<tr><td>${fmtD(x.d)}</td><td>${fmtN(x.ton)}</td><td>${x.i!=null?fmtN(x.i,2):'–'}</td><td class="small">${inolF(x.i)}</td></tr>`).join('')}</tbody></table></div></details>`:''}</section>`}
 /* INOL previsto nel programma */
-function inolPlan(e){let p=num(e.pct);if(!(p>0.3&&p<1)){const L=lastOf(e.n,todayIso(),null);p=L?num(L.e.pct):0}if(!(p>0.3&&p<1)||e.aV)return null;
+function inolPlan(e){let p=num(e.pct);if(!(p>0.3&&p<1)){const L=lastOf(e.n,todayIso(),null);p=L?num(L.e.pct):0}if(!(p>0.3&&p<1)||e.aV||!pctOk(e,todayIso()))return null;
   const n=(e.s&&e.s.length)||e.ns||(Array.isArray(e.lad)?e.lad.length:0);if(!n)return null;let r=0;
   for(let j=0;j<n;j++){let x=null;if(Array.isArray(e.lad))x=num(e.lad[j]);else if(e.b!=null)x=num(e.b)+(j<(e.k||0)?1:0);else if(e.s&&e.s[j])x=num(e.s[j][0]);if(x>0)r+=x}return r?r/(100-p*100):null}
 
+setTimeout(()=>{const t0=A.tab;Object.assign(A,{
+  tab(el){S.tfFrom=null;S.tstBack=0;return t0.apply(this,arguments)},
+  tstBackGo(){S.tstBack=0;if(T&&T.done)T=null;S.tab='massimali';S.testSub='test';render();window.scrollTo(0,0)},
+  tfBack(){const n=S.tfFrom;try{closeSheet()}catch(x){}S.tfFrom=null;S.tf=newTf();S.tab='esercizi';if(n)S.exSel=n;render();window.scrollTo(0,0)}})},0);
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
   if(S.downloads){try{await S.downloads.save({filename,data})}catch(e){}return}
