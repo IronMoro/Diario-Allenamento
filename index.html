@@ -777,12 +777,12 @@ function setupMax(idx,r){
 function setupTimerOld(i){
     const tp=timerPlan(i),ex=S.draft.ex,e=ex[i];
     S.tc.rec.links=null;S.tc.emom.link=null;S.tc.edt.link=null;S.tc.circ.links=null;S.tc.amrap.link=null;S.tc.rt.link=null;S.tc.ft.link=null;S.tc.from={p:e.p||'',ok:!!tp.pp};
-    if(tp.proto){let P=tp.proto;const idx=tp.idx;S.tc.from={p:pName(P),ok:true};if(P.tipo==='aer')P=aerTP(P,idx,ex);if(P.tipo==='rpm')P={...P,tipo:'emom',k:idx.length,slots:null,sec:Math.max(5,num(P.sec)||60),rep:String(Math.min(3,Math.max(1,Math.round(num(P.rep)||1)))),giriMax:false,restGiro:0};
+    if(tp.proto){let P=tp.proto;const idx=tp.idx;S.tc.from={p:pName(P),ok:true};if(P.tipo==='aer')P=aerTP(P,idx,ex);if(P.tipo==='rpm')P={...P,tipo:'emom',k:idx.length,slots:null,giri:Math.max(...idx.map(j=>(ex[j].s||[]).length))||num(P.giri)||10,sec:Math.max(5,num(P.sec)||60),rep:String(Math.min(3,Math.max(1,Math.round(num(P.rep)||1)))),giriMax:false,restGiro:0};
       if(P.tipo==='ft'||P.tipo==='btc'){const c=S.tc.ft;c.test=null;c.link=idx;c.items=ftItemsOf(idx);c.base=JSON.stringify(ftNorm(c.items));c.cap=P.tipo==='btc'?Math.max(0,num(P.cap)||0):0}
       else if(P.tipo==='emom'){const c=S.tc.emom;c.k=idx.length;c.link=idx;c.giri=Math.max(1,num(P.giri)||10);c.giriMax=!!P.giriMax;c.maxStop=P.maxStop||'fail';c.restOn=num(P.restGiro)>0;c.restSec=num(P.restGiro)||60;
         idx.forEach((j,n)=>{const sl=emSlot(P,n);c.ex[n]={n:ex[j].n,rep:ex[j].b??(num(sl.rep)||''),sec:Math.max(5,num(sl.sec)||60),uni:uniOf(ex[j])}})}
       else if(P.tipo==='amrap'){const c=S.tc.amrap;c.link=idx;c.min=Math.max(1,num(P.min)||10);c.ex=idx.map(j=>({n:ex[j].n,rep:ex[j].b??(num(P.rep)||10)}))}
-      else if(P.tipo==='rt'){const c=S.tc.rt;c.link=[i];c.n=ex[i].n;c.target=Math.max(1,num(P.target)||50);c.rep=P.rep||'';c.rest=num(P.rest)||0}
+      else if(P.tipo==='rt'){const c=S.tc.rt;c.link=[i];c.n=ex[i].n;c.target=Math.max(1,num(ex[i].rtT)||num(P.target)||50);c.rep=P.rep||'';c.rest=num(P.rest)||0}
       else if(P.tipo==='edt'){const c=edtEnsure(S.tc.edt);c.link=idx;c.min=Math.max(1,num(P.min)||15);c.min2=c.min;c.min3=c.min;c.restZ=num(P.restZ)??5;c.zones=idx.length>4?3:idx.length>2?2:1;idx.forEach((j,n)=>{c[EK[n]]={n:ex[j].n,rep:ex[j].b??(num(P.rep)||5),uni:uniOf(ex[j])}})}
       else if(P.tipo==='circ'){const c=S.tc.circ;c.links=idx;c.giri=Math.max(1,num(P.giri)||3);c.restEx=num(P.restEx)??15;c.restGiro=num(P.restGiroC)??60;
         c.items=idx.map((j,n)=>{const st=circSt(P,n);return {n:ex[j].n,tipo:st.work==='rep'?'rep':'time',val:st.work==='rep'?(ex[j].b??num(st.val)):num(st.val)}})}
@@ -790,7 +790,7 @@ function setupTimerOld(i){
         c.links=idx;c.items=idx.map(j=>({n:ex[j].n,sets:ex[j].s.length,rep:''}));c.mode=idx.length>1?'super':'sep';c.rest=P.tipo==='ladder'&&P.restMode==='mult'?'mult':P.tipo==='ladder'&&P.restMode==='free'?'free':num(P.rest)>0?'fix':'free';c.sec=num(P.rest)||60;c.mult=num(P.mult)||2;c.tr=0;c.between=c.sec;scheduleSave()}
       else if(P.tipo==='max'){setupMax(idx,num(P.rest)||60)}
       else{const c=S.tc.rec;if(P.mark)c.mark=P.mark;c.links=idx;c.items=idx.map(j=>({n:ex[j].n,sets:ex[j].s.length,rep:ex[j].b??''}));c.mode=idx.length>1?'super':'sep';
-        c.rest=P.restMode==='mult'?'mult':(P.tipo==='step'&&(P.restMode==='free'||(P.rest!=null&&P.rest!==''&&!(num(P.rest)>0))))?'free':'fix';c.sec=Math.max(5,num(P.rest)||90);c.mult=num(P.mult)||2;c.tr=num(P.tr)||0;c.between=c.sec}
+        c.rest=P.restMode==='mult'?'mult':((P.tipo==='step'||P.tipo==='sp')&&(P.restMode==='free'||(P.rest!=null&&P.rest!==''&&!(num(P.rest)>0))))?'free':'fix';c.sec=Math.max(5,num(P.rest)||90);c.mult=num(P.mult)||2;c.tr=num(P.tr)||0;c.between=c.sec}
       S.tmode=tp.mode;return tp}
     if(tp.mode==='emom'){const c=S.tc.emom;c.k=tp.idx.length;c.link=tp.idx;c.giri=tp.pp.giri||Math.max(...tp.idx.map(j=>ex[j].s.length));c.giriMax=false;
       tp.idx.forEach((j,n)=>{const q=parseProto(ex[j].p);c.ex[n]={n:ex[j].n,rep:q.rep??ex[j].b??'',sec:q.sec,uni:uniOf(ex[j])}});
@@ -1321,7 +1321,7 @@ function pAutoOld(P){
   if(P.tipo==='circ')return `Circuito ${P.giri} giri, ${P.work==='rep'?`${P.val} rep`:`${P.val}″`}, pausa ${P.restEx}″, riposo ${P.restGiroC}″`;
   if(P.tipo==='max')return `Max rip., riposo ${P.rest}″`;
   if(P.tipo==='ft')return 'Per tempo';
-  return `${P.group==='super'?'Superset':'Set&Pause'} ${P.serie||'?'}${r} ${P.restMode==='mult'?`Rest ×${P.mult}`:`Rest ${P.rest}″`}`;
+  return `${P.group==='super'?'Superset':'Set&Pause'} ${P.serie||'?'}${r} ${P.restMode==='mult'?`Rest ×${P.mult}`:(P.restMode==='free'||(P.rest!=null&&P.rest!==''&&!(num(P.rest)>0)))?'recupero libero':`Rest ${P.rest}″`}`;
 }
 const pName=P=>{if(RGN.on&&P&&typeof P==='object'){let v=RGN.pn.get(P);if(v===undefined){v=String(P.nome||'').trim()||pAuto(P);RGN.pn.set(P,v)}return v}return String(P.nome||'').trim()||pAuto(P)};
 const protoList=()=>{const M=S.protos;if(RGN.on&&RGN.pl&&RGN.plM===M&&RGN.plN===M.size)return RGN.pl.slice();const L=[...M.values()].filter(P=>P&&!P.deleted).map(P=>[pName(P),P]).sort((a,b)=>COLL.compare(a[0],b[0])).map(x=>x[1]);if(RGN.on){RGN.pl=L.slice();RGN.plM=M;RGN.plN=M.size}return L};
@@ -1432,8 +1432,8 @@ function pfFieldsOld(){
   if(f.tipo==='btc')return inp('Tempo limite (min)','cap')+`<p class="muted small" style="grid-column:1/-1;margin:0">Nella seduta metti gli esercizi nello stesso gruppo e in ognuno scrivi le ripetizioni (o i km) da fare.</p>`;
   if(f.tipo==='rpm')return `<div class="seg sm" role="group" aria-label="Ripetizioni per intervallo" style="grid-column:1/-1;max-width:420px">${[1,2,3].map(n=>`<button data-a="pfSet" data-k="rep" data-v="${n}" aria-pressed="${(Math.min(3,Math.max(1,Math.round(num(f.rep)||1))))===n}">${n} ${n===1?'ripetizione':'ripetizioni'}</button>`).join('')}</div>`+inp('Minuti (intervalli)','giri')+inp('Intervallo (s)','sec')+`<p class="muted small" style="grid-column:1/-1;margin:0">Il timer è un EMOM: all’inizio di ogni intervallo fai le tue ripetizioni (da 1 a 3) e le segni. Con 1 ripetizione circa l’85–90% del massimale, con 2 circa l’80–85%, con 3 circa il 75–80%.</p>`;
   return inp('Serie','serie')+inp('Ripetizioni (es. 6 o 3-8)','rep','text')
-    +`<div class="seg sm" role="group" aria-label="Recupero" style="grid-column:1/-1;max-width:320px"><button data-a="pfSet" data-k="restMode" data-v="fix" aria-pressed="${f.restMode!=='mult'}">Recupero fisso</button><button data-a="pfSet" data-k="restMode" data-v="mult" aria-pressed="${f.restMode==='mult'}">Multiplo della serie</button></div>`
-    +(f.restMode==='mult'?inp('Recupero = durata ×','mult'):inp('Recupero (s)','rest'))
+    +`<div class="seg sm" role="group" aria-label="Recupero" style="grid-column:1/-1;max-width:320px"><button data-a="pfSet" data-k="restMode" data-v="fix" aria-pressed="${f.restMode!=='mult'&&f.restMode!=='free'}">Recupero fisso</button><button data-a="pfSet" data-k="restMode" data-v="mult" aria-pressed="${f.restMode==='mult'}">Multiplo della serie</button><button data-a="pfSet" data-k="restMode" data-v="free" aria-pressed="${f.restMode==='free'}">Libero</button></div>`
+    +(f.restMode==='mult'?inp('Recupero = durata ×','mult'):f.restMode==='free'?'<p class="muted small" style="grid-column:1/-1;margin:0">Nessun conto alla rovescia: parti quando sei pronto con «Inizia serie».</p>':inp('Recupero (s)','rest'))
     +chk('group','super','Superset con gli altri esercizi della seduta con questo protocollo')+pfMark()+(f.group==='super'?inp('Pausa tra gli esercizi del superset (s)','tr'):'');
 }
 function ladPrev(f){const l=ladList(f);return `Serie: ${ladWaves(f).map(x=>x.join(' · ')).join('  |  ')}${num(f.volte)>1?` (x${f.volte})`:''}, in tutto ${l.length} serie e ${l.reduce((x,y)=>x+y,0)} ripetizioni`}
@@ -1783,7 +1783,7 @@ function vGuida(){
     <li><b>Varianti</b>: ogni modifica a un protocollo già usato in altre sedute diventa una <b>variante</b>, registrata a parte: le sedute passate restano esattamente com’erano. Se due protocolli avrebbero la stessa descrizione, l’app aggiunge un numero (es. «… (2)»). Se il protocollo è usato solo nella seduta aperta, viene semplicemente aggiornato.</li>
     <li><b>Dove si modificano</b>: solo dentro la seduta, nella «Struttura della seduta» → «Modifica protocollo». In Esercizi → Protocolli li consulti («Dettagli»), ne crei di nuovi o crei una variante; un protocollo usato in una seduta (anche programmata o in un WO) non si può eliminare.</li></ul>
     <p>I tipi di protocollo:</p>
-    <ul>${PTIPI.map(([k])=>`<li>${PDESC[k]||''}</li>`).join('')}</ul>
+    <ul>${PTIPI.map(([k])=>`<li>${PDESC[k]||''}${pExp(k)}</li>`).join('')}</ul><p>Sotto ogni tipo, «Come funziona» si apre e si chiude con un tocco: cos’è, come si usa con il timer, come progredisce l’app, come partire bene e qualche consiglio. La trovi anche nella seduta (sotto il primo esercizio con quel protocollo) e nell’editor del protocollo; l’app ricorda se l’hai aperta o chiusa, tipo per tipo.</p><p><b>Dati che servono</b>: se a un protocollo manca un dato di base, nella scheda dell’esercizio compare un riquadro giallo che te lo chiede, anche come stima. HST, GVT, 1 rep al minuto ed EDT usano il <b>massimale</b>: se non lo conosci basta il carico con cui fai un certo numero di ripetizioni, e salvo un massimale stimato (valido da oggi; quando farai un test vero varrà quello). A step usa le <b>ripetizioni massime</b> in una serie; gli esercizi a corpo libero il <b>peso corporeo</b>; ST il <b>tempo registrato con il timer</b>. Con «Non ora» vai avanti con le regole di ripiego (le trovi spiegate nel riquadro) e l’avviso torna la prossima volta; con «Non ricordarmelo più» non compare più per quell’esercizio, finché non inserisci il dato. <button class="btn" data-a="ndReset">Ripristina gli avvisi sui dati mancanti</button></p>
     <p>Le ripetizioni del piano dell’esercizio (doppia progressione) hanno la precedenza; se l’esercizio non ha un piano valgono quelle del protocollo. I protocolli usati negli ultimi mesi sono già pronti, e le nuove sedute li riconoscono dal testo che usavi.</p>`)}
   ${sec('Struttura della seduta: gruppi, protocolli e timer',`<p>In ogni seduta, sopra gli esercizi, la <b>Struttura della seduta</b> mostra i blocchi nell’ordine: ogni blocco è un esercizio da solo oppure un <b>gruppo</b> di esercizi da fare insieme.</p>
     <ol><li><b>Gruppi</b>: nella scheda di un esercizio scegli «Gruppo A» (o B, C…). Gli esercizi con la stessa lettera si fanno insieme (superset, E2MOM, circuito, percorso per tempo…) e hanno <b>un solo protocollo</b> e <b>un solo timer</b>, che si impostano <b>dal gruppo</b>, nella Struttura della seduta (nella scheda dell’esercizio li vedi soltanto).</li>
@@ -3381,7 +3381,7 @@ const A={
     const mk=x=>{const e=pWith({wo:v.wo,pid:x.pid},()=>exFromHistory(x.n,iso,null));if(x.g&&!x.fin)e.g=x.g;if(x.tid)e.tid=x.tid;if(x.tm&&!x.fin)e.tm=clone(x.tm);if(!useT){const P=x.pid&&S.protos.get(x.pid);if(P&&!P.deleted){if(e.pid!==P.id)applyProto(e,P)}else if(x.p&&x.p!==e.p){delete e.pid;delete e.lad;e.p=x.p;if(x.dist!=null)e.dist=x.dist;if(x.tgt!=null)e.tgt=x.tgt}return e}
       const P=x.pid&&S.protos.get(x.pid);if(P&&!P.deleted){e.pid=P.id;e.p=pName(P)}else{delete e.pid;e.p=x.p||''}
       if(x.uni)e.uni=x.uni;else delete e.uni;if(x.dist!=null)e.dist=x.dist;if(x.tgt!=null)e.tgt=x.tgt;
-      ['kg','z','b','k','t'].forEach(k=>{if(x[k]!=null)e[k]=x[k]});if(Array.isArray(x.lad)){e.lad=x.lad.slice();e.b=null;e.k=0;e.s=[];setN(e,e.lad.length)}else{e.s=[];setN(e,x.ns||4)}autoPct(e,iso);
+      ['kg','z','b','k','t'].forEach(k=>{if(x[k]!=null)e[k]=x[k]});if(Array.isArray(x.lad)){e.lad=x.lad.slice();e.b=null;e.k=0;e.s=[];setN(e,e.lad.length)}else{e.s=[];setN(e,x.ns||4)}autoPct(e,iso);delete e._alt;delete e._altOn;e._why=v.tplOnly?`Valori del WO ${v.wo} (prima volta con questo WO).`:`Valori del WO ${v.wo}, modificato dopo l’ultima seduta: la progressione riparte da qui.`;
       if(isFt(e)){e.b=null;e.k=0;e.s=[]}return e};
     newDraft(iso,v.wo,v.ex.filter(e=>e.n&&!e.fin).map(mk));S.draft.nome=v.nome||'';if(v.ts&&v.ts.sess)S.draft.ts=clone(v.ts);else if(v.tsid){const t0=timersMap()[v.tsid];if(t0&&!t0.deleted&&!t0.std&&t0.mode==='ses')S.draft.ts=clone(tsEff(t0))}if(v.ex.some(x=>x.g&&!x.fin))S.draft.gV=1;
     if(useT){S.draft.ex=S.draft.ex.filter(e=>!e.fin);delete S.draft.fin;delete S.draft.finFrom;if(t.fin&&(t.ex||[]).some(e=>e.fin))loadFin(S.draft,{d:isoOf(t.updated),fin:t.fin,ex:t.ex})}
@@ -3794,17 +3794,17 @@ const A={
 /* ---------- v1.4: gruppi, codici di protocolli e timer, conto alla rovescia, esito automatico, promemoria ---------- */
 const PDESC={
   sp:'<b>Set&amp;Pause</b>: fai una serie, poi recuperi per un tempo fisso (es. 90″) oppure proporzionale alla durata della serie (es. ×2: dopo una serie di 30″ riposi 60″). Indichi serie e ripetizioni (anche a intervallo, es. 6-8). In un gruppo diventa un superset (2 esercizi), triset (3) o giant set: gli esercizi si fanno uno dopo l’altro e il recupero arriva a fine giro.',
-  st:'<b>ST, Serie Target</b>: devi completare tutte le serie previste (es. 5x5) prendendoti il recupero che ti serve, libero o con un minimo fisso. Conta il tempo totale: la volta dopo cerchi di finire prima con lo stesso lavoro. Si fa con un esercizio alla volta.',
+  st:'<b>ST, Serie Target</b>: devi completare tutte le serie previste (es. 5x5) prendendoti il recupero che ti serve, libero o con un minimo fisso. Conta il tempo totale: la volta dopo cerchi di finire prima con lo stesso lavoro (l’app ti mostra il tempo da battere); quando sei il 10% più veloce della prima volta con quel carico, ti propone più carico. Si fa con un esercizio alla volta.',
   ladder:'<b>Ladder</b>: una scala di ripetizioni in cui ogni gradino è una serie (es. 1-2-3-4-5). Può salire, scendere, fare su e giù o a onda, ed essere ripetuta più volte. Il recupero può essere fisso, un multiplo della durata della serie o libero. In un gruppo gli esercizi si alternano sullo stesso gradino.',
-  rt:'<b>RT, Ripetizioni Target</b>: un totale di ripetizioni da raggiungere (es. 50 trazioni) con tutte le serie che servono; l’app conta quante ne mancano. Puoi indicare le ripetizioni per serie e il recupero. Si fa con un esercizio alla volta.',
+  rt:'<b>RT, Ripetizioni Target</b>: un totale di ripetizioni da raggiungere (es. 50 trazioni) con tutte le serie che servono; l’app conta quante ne mancano. Puoi indicare le ripetizioni per serie e il recupero. Si fa con un esercizio alla volta. Quando chiudi il totale con meno serie della volta prima, l’app lo alza di circa il 7%.',
   emom:'<b>EMOM</b> (Every Minute On the Minute): all’inizio di ogni intervallo (di solito 60″) fai le ripetizioni previste; il tempo che avanza è recupero. <b>E2MOM / E3MOM</b>: 2 o 3 esercizi del gruppo, un intervallo ciascuno a turno, quindi il gruppo deve avere tanti esercizi quanti ne prevede il protocollo. Con giri <b>MAX</b> vai avanti finché ce la fai.',
   edt:'<b>EDT</b> (Escalating Density Training): due esercizi alternati in una PR Zone di N minuti (es. 15′), facendo più ripetizioni totali possibile senza arrivare al cedimento; la volta dopo cerchi di superarle. Con 4 esercizi fai 2 PR Zone, con 6 esercizi 3, con una pausa in mezzo. Quando superi del 20% il totale iniziale, il carico sale di circa il 5%.',
   amrap:'<b>AMRAP</b> (As Many Rounds As Possible): più giri possibile in un tempo fisso (es. 10′) con gli esercizi del gruppo, nell’ordine, ognuno con le sue ripetizioni (fino a 6 esercizi).',
   circ:'<b>Circuito</b>: gli esercizi del gruppo sono stazioni da fare una dopo l’altra, a tempo o a ripetizioni, con una pausa tra le stazioni e un riposo a fine giro; ripeti per i giri previsti.',
   max:'<b>Massime ripetizioni</b>: una sola serie al massimo delle ripetizioni possibili per ogni esercizio del gruppo, con un riposo tra un esercizio e l’altro. Serve come finisher o come verifica.',
   ft:'<b>Per tempo</b>: gli esercizi del gruppo formano un percorso da finire nel minor tempo possibile, nell’ordine della seduta. In ogni esercizio scrivi i km (corsa) oppure le ripetizioni da fare; il timer conta il tempo totale e i parziali, e per gli esercizi a ripetizioni somma le serie finché arrivi al totale.',
-  hst:'<b>HST</b> (Hypertrophy-Specific Training): cicli di 2 settimane con 3 sedute a settimana (6 sedute per fase): prima <b>15</b> ripetizioni, poi <b>10</b>, poi <b>5</b>, infine <b>5 negative</b> (solo la discesa, lenta) o di nuovo a 5. In ogni fase parti più leggero, circa il 15–20% sotto il massimale per quelle ripetizioni, e aumenti il carico a ogni seduta fino ad arrivarci nell’ultima (15 rip. ≈ 65% del 1RM, 10 rip. ≈ 75%, 5 rip. ≈ 87%). Di solito 1–2 serie per esercizio. Per passare alla fase dopo crea una variante con la nuova fase.',
-  gvt:'<b>GVT</b> (German Volume Training): <b>10 serie da 10</b> ripetizioni con lo stesso carico (circa il 60% del massimale, un peso che porteresti a 20 ripetizioni) e recupero breve (60–90″). Spesso si alternano due esercizi opposti (A1/A2, es. panca e rematore) nello stesso gruppo. C’è anche la versione <b>10 serie da 5</b>, più pesante (circa il 75–80% del massimale, recupero 90–120″), per la forza. Quando chiudi tutte le serie previste, la volta dopo aumenti il carico del 4–5%.',
+  hst:'<b>HST</b> (Hypertrophy-Specific Training): cicli di 2 settimane con 3 sedute a settimana (6 sedute per fase): prima <b>15</b> ripetizioni, poi <b>10</b>, poi <b>5</b>, infine <b>5 negative</b> (solo la discesa, lenta) o di nuovo a 5. In ogni fase parti più leggero, circa il 15–20% sotto il massimale per quelle ripetizioni, e aumenti il carico a ogni seduta fino ad arrivarci nell’ultima (15 rip. ≈ 65% del 1RM, 10 rip. ≈ 75%, 5 rip. ≈ 87%). Di solito 1–2 serie per esercizio. Finita una fase (6 sedute) l’app passa da sola alla successiva e calcola il carico di ogni seduta (con il massimale nei Test è più preciso).',
+  gvt:'<b>GVT</b> (German Volume Training): <b>10 serie da 10</b> ripetizioni con lo stesso carico (circa il 60% del massimale, un peso che porteresti a 20 ripetizioni) e recupero breve (60–90″). Spesso si alternano due esercizi opposti (A1/A2, es. panca e rematore) nello stesso gruppo. C’è anche la versione <b>10 serie da 5</b>, più pesante (circa il 75–80% del massimale, recupero 90–120″), per la forza. Quando chiudi tutte le serie previste, la volta dopo l’app ti propone il 4–5% di carico in più.',
   btc:'<b>Beat the clock</b>: un lavoro fisso (gli esercizi del gruppo con le loro ripetizioni o distanze) da finire entro un <b>tempo limite</b> (es. 12′). Se finisci prima hai battuto il cronometro e il tempo è il tuo risultato; allo scadere il timer si ferma e registra quello che hai fatto fino a lì.',
   rpm:'<b>1 rep al minuto</b>: poche ripetizioni pesanti (scegli <b>1, 2 o 3</b>) all’inizio di ogni minuto (o dell’intervallo che scegli) per N minuti, di solito con l’85–90% del massimale per 1 ripetizione e un po’ meno per 2 o 3: tanto lavoro di qualità senza accumulare fatica. Con un gruppo di 2–3 esercizi si alternano un intervallo ciascuno.'};
 const PCODE={sp:'SP',st:'ST',ladder:'LAD',rt:'RT',emom:'EMOM',edt:'EDT',amrap:'AMRAP',circ:'CIRC',max:'MAX',ft:'FT',hst:'HST',gvt:'GVT',btc:'BTC',rpm:'RPM'};
@@ -3888,7 +3888,7 @@ function vPfForm(inSess){const f=S.pf,base=f.editId&&S.protos.get(f.editId);
    ${inSess&&base?`<p class="muted small" style="margin:0 0 8px">${shared?'È usato anche in altre sedute: salvando crei una nuova variante; le altre sedute restano com’erano.':'È usato solo qui: salvando lo aggiorni.'}</p>`:''}
    ${inSess&&!base?`<label class="f" style="margin:0 0 10px">Usa un protocollo già registrato<select data-f="bp:${f.sess.i}"><option value="">Scegli…</option>${(()=>{const n=S.draft.gV?grpOf(S.draft,f.sess.i).length:1;return PTIPI.map(([k,l])=>{const g=protoList().filter(P=>P.tipo===k&&protoFits(P,n));return g.length?`<optgroup label="${l}">${g.map(P=>`<option value="${esc(P.id)}">${esc(pLabel(P))}</option>`).join('')}</optgroup>`:''}).join('')})()}</select></label><p class="muted small" style="margin:0 0 8px">Oppure creane uno nuovo qui sotto.</p>`:''}
    ${f.lock?`<p class="small" style="margin:0 0 8px">Tipo: <b>${tipoLbl(f.tipo)}</b> (resta quello del protocollo di partenza)</p>`:`<div class="seg sm" role="group" aria-label="Tipo di protocollo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin-bottom:10px">${PTIPI.map(([k,l])=>`<button data-a="pfSet" data-k="tipo" data-v="${k}" aria-pressed="${f.tipo===k}">${l}</button>`).join('')}</div>`}
-   <p class="pdesc">${PDESC[f.tipo]||''}</p>
+   <p class="pdesc">${PDESC[f.tipo]||''}</p>${pExp(f.tipo)}
    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${pfFields()}</div>
    <label class="f" style="margin-top:4px">Descrizione breve (per ritrovarlo)<input type="text" value="${esc(f.nome)}" data-f="pf:nome" placeholder="${esc(pAuto(f))}" maxlength="80"></label>
    <p class="res" id="pfName">${esc(pName(f))}</p>
@@ -3896,7 +3896,7 @@ function vPfForm(inSess){const f=S.pf,base=f.editId&&S.protos.get(f.editId);
 function vProtocolli(){
   if(!S.pf||S.pf.sess)S.pf=newPf();
   return `<section class="card">${vPfForm(false)}
-    <details class="pexp"><summary>Come funziona ogni tipo di protocollo</summary>${PTIPI.map(([k])=>`<p class="small">${PDESC[k]||''}</p>`).join('')}</details></section>
+    <details class="pexp"><summary>Come funziona ogni tipo di protocollo</summary>${PTIPI.map(([k])=>`<p class="small">${PDESC[k]||''}</p>${pExp(k)}`).join('')}</details></section>
   <section class="card"><h3>Protocolli registrati</h3>
     <p class="muted small" style="margin:2px 0 8px">Ogni protocollo ha una descrizione breve, che usi per ritrovarlo. Il tipo viene dal protocollo da cui parti; ogni variante è registrata a parte, con la sua descrizione. Qui li consulti, ne crei di nuovi o nuove varianti: si modificano solo dentro la seduta (Struttura della seduta → Modifica protocollo) e non si eliminano se una seduta li usa.</p>
     <label class="f" style="max-width:440px">Cerca per descrizione o tipo<input type="text" value="${esc(S.pq||'')}" data-f="pq:q" placeholder="es. superset, 10x10, EMOM"></label>
@@ -4346,7 +4346,7 @@ function ttOf(mode,c){c=c||{};
   if(mode==='ft')return {cap:num(c.cap)||0};
   return {}}
 function ttFits(mode,tt,n){if(!tt)return false;if(mode==='emom')return (tt.secs||[]).length===n;if(mode==='circ')return (tt.st||[]).length===n;return true}
-function ttApply(mode,c,tt){if(!tt||!c)return c;
+function ttApplyY(mode,c,tt){if(!tt||!c)return c;
   if(mode==='rec'){if(c.over&&c.over.maxMode)return c;if(tt.rest)c.rest=tt.rest;c.sec=tt.sec;c.between=tt.sec;c.mult=tt.mult;c.tr=tt.tr}
   else if(mode==='emom'){c.giri=tt.giri;c.giriMax=!!tt.giriMax;c.restOn=!!tt.restOn;c.restSec=tt.restSec||c.restSec;(tt.secs||[]).forEach((s,n)=>{if(c.ex&&c.ex[n])c.ex[n].sec=s})}
   else if(mode==='edt'){c.min=tt.min;c.min2=tt.min2;c.min3=tt.min3??tt.min2;c.restZ=tt.restZ}
@@ -5368,13 +5368,14 @@ function stepPfFields(f){if(f.stpre==null){f.stpre='cl';Object.assign(f,{sSer:5,
 /* wrapper */
 function vCardS(e,i){if(S.draft&&stepNorm(e,S.draft))scheduleSave();const h=vCardE(e,i);if(!isStepE(e)||e.fin)return h;const k=h.indexOf('<div class="grid">');return k<0?h:h.slice(0,k)+vStepBanner(e,i)+h.slice(k)}
 function exFromHistoryJ(name,iso,skipId){const e=exFromHistoryK(name,iso,skipId);try{stepPlan(e,name,iso,skipId)}catch(x){}try{estClrT(e)}catch(x){}return e}
-function applyProto(e,P){if(e)delete e._sAlt;
+function applyProto(e,P){const r=applyProtoZ(e,P);try{if(e&&P&&!P.deleted&&OWNP.has(P.tipo)&&!e.fin&&!(e.s||[]).some(x=>x[1])){const d=S.draft,iso=d?d.d:todayIso();if(P.tipo==='rpm')rpmPlan(e,e.n,iso,d&&d.id);else protoPlan(e,e.n,iso,d&&d.id)}}catch(x){}return r}
+function applyProtoZ(e,P){if(e)delete e._sAlt;
   if(P&&P.tipo==='step'&&e){if((e.s||[]).some(x=>x[1])&&e.step==null){e.pid=P.id;e.p=pName(P);return}
     delete e.maxR;delete e.dist;delete e.tgt;e.pid=P.id;e.p=pName(P);const d=S.draft,T=stepTab(P);
     if(e.step==null){const r=stepStart(e.n,d?d.d:todayIso(),d&&d.id,T,e);stepSet(e,P,r.st);e._why=r.why}else stepSet(e,P,e.step);return}
   if(e&&e.step!=null){delete e.step;if(!(e.s||[]).some(x=>x[1])){delete e.lad;e.s=[];setN(e,4)}}
   return applyProtoK(e,P)}
-function pfFields(){const f=S.pf;if(f&&f.tipo==='step')return stepPfFields(f);return pfFieldsS()}
+function pfFieldsY(){const f=S.pf;if(f&&f.tipo==='step')return stepPfFields(f);return pfFieldsS()}
 const stRest=P=>!P?'Rest 90″':P.restMode==='mult'?`Rest ×${String(num(P.mult)||2).replace('.',',')}`:(P.restMode==='free'||(P.rest!=null&&P.rest!==''&&!(num(P.rest)>0)))?'recupero libero':`Rest ${num(P.rest)||90}″`;
 function pAuto(P){if(P&&P.tipo==='step'){const q=stepPar(P);return `A step ${q.ser} serie ${q.t0}→${q.t1} rip., ${q.n} step, ${stRest(P)}`}return pAutoS(P)}
 Object.assign(A,{
@@ -5647,7 +5648,7 @@ function vEstBox(d){if(!d||d.tempi||!isExec(d)||sesActive())return '';const E=es
     <p class="muted small" style="margin:8px 0">Serve quando registri la seduta senza timer: i tempi stimati vanno negli esercizi senza tempo, segnati con «≈». ${esc(E.kTxt)}.${E.miss.length?' Per «Per tempo» e aerobici scrivi tu il tempo nel campo Tempo dell’esercizio.':''}</p>
     <label class="f" style="max-width:260px">Durata vera della seduta (minuti, se la ricordi)<input type="number" inputmode="numeric" value="${esc(d.durMan??'')}" data-f="dur:man" placeholder="es. 60"></label>
     ${E.short?'<p class="warnx small">La durata che hai scritto è più corta della parte a tempo fisso (EMOM, EDT, riscaldamento…): la ignoro.</p>':num(d.durMan)>0?'<p class="muted small" style="margin:6px 0 0">Ho ridistribuito i minuti sui blocchi stimati; quelli a tempo fisso o misurati restano uguali.</p>':''}</details>`}
-function vCard(e,i){const d=S.draft;if(d&&e&&e.tEst){delete e.t;delete e.tEst}let h=vCardS(e,i);
+function vCardY(e,i){const d=S.draft;if(d&&e&&e.tEst){delete e.t;delete e.tEst}let h=vCardS(e,i);
   try{if(d&&!d.tempi&&!estMeas(e)&&isExec(d)){const E=estOf(d);const b=E&&E.blocks.find(b=>b.idx.includes(i));const s=b&&b.per[i];if(s)h=h.replace(`value="" data-f="e:${i}:t"`,`value="" placeholder="${b.kind==='est'?'≈ ':''}${estMin(s)}" data-f="e:${i}:t"`)}}catch(x){}return h}
 function sessionObj(dr){const o=sessionObjQ(dr);try{if(dr.durMan)o.durMan=dr.durMan;else delete o.durMan;delete o.tempiEst;(o.ex||[]).forEach(x=>{if(x.tEst){delete x.t;delete x.tEst}});
   if(!dr.tempi&&isExec(dr)){const E=estSes(dr);if(E){E.blocks.forEach(b=>Object.entries(b.per).forEach(([j,s])=>{const x=o.ex[+j],src=dr.ex[+j];if(!x||estMeas(src)||!estDone(src).length||!s)return;x.t=estMin(s);x.tEst=1}));
@@ -5770,11 +5771,11 @@ function lastOf(name,beforeIso,skipId){return lastOfRaw(name,beforeIso,skipId,pT
 function stepHist(name,iso,skipId){const H=stepHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
 function edtHist(name,iso,skipId){const H=edtHistRaw(name,iso,skipId),f=pTier(name,iso,skipId);return f?H.filter(o=>f(o.s,o.e)):H}
 function exFromHistory(name,iso,skipId){const e=exFromHistoryP(name,iso,skipId);
-  if(e&&!e.pctMan&&e.pct!=null&&!maxFor(name,iso)){const L=lastOf(name,iso,skipId);if(L&&L.e.pctMan&&num(L.e.pct)===num(e.pct))e.pctMan=true;else e.pct=null}return e}
+  if(e&&!e.pctMan&&e.pct!=null&&!maxFor(name,iso)){const L=lastOf(name,iso,skipId);if(L&&L.e.pctMan&&num(L.e.pct)===num(e.pct))e.pctMan=true;else e.pct=null}try{rpmPlan(e,name,iso,skipId)}catch(x){}try{protoPlan(e,name,iso,skipId)}catch(x){}return e}
 function exFromHistoryP(name,iso,skipId){if(!PCTX&&skipId&&S.draft&&S.draft.id===skipId&&S.draft.wo)return pWith({wo:S.draft.wo},()=>exFromHistoryJ(name,iso,skipId));return exFromHistoryJ(name,iso,skipId)}
 
 /* ---------- v1.6l: progressione insieme nei gruppi ---------- */
-function gsInfo(d,e){if(!e||e.fin||e.step!=null||Array.isArray(e.lad)||e.maxR||e._edt||(e.pid&&isFtP(S.protos.get(e.pid))))return null;
+function gsInfo(d,e){if(!e||e.fin||ownP(e)||e.step!=null||Array.isArray(e.lad)||e.maxR||e._edt||(e.pid&&isFtP(S.protos.get(e.pid))))return null;
   const last=pWith({wo:d.wo,pid:e.pid},()=>lastOf(e.n,d.d,d.id));if(!last)return null;const p=last.e;if(p.maxR||Array.isArray(p.lad)||p.step!=null)return null;
   const plan=nextPlan(p,S.cfg.esercizi[e.n]);if(!plan)return null;return {last,p,plan,adv:!/stesso piano/.test(plan.why)}}
 function gsApply(e,d,P){if(isCl(e.n)){if(P.z!=null)e.z=P.z}else e.kg=P.kg;e.b=P.b;e.k=P.k;e.s=[];setN(e,P.n);syncSets(e);blSync(e,d.d,true);autoPct(e,d.d)}
@@ -5803,8 +5804,8 @@ function vProgWo(e,i,cfg){if(!e||!e.n)return '';const u=cfg.progWo==='uni';
   <p class="muted small" style="grid-column:1/-1;margin:0">${u?`${esc(e.n)} riparte sempre dall’ultima volta che l’hai fatto, in qualunque WO.`:`In ogni WO ${esc(e.n)} porta avanti la sua progressione: riparte dall’ultima volta che l’hai fatto in quel WO.`}</p>`}
 function pwSet(i,v){const d=S.draft,e=d&&d.ex[i];if(!e||!e.n)return;const c=S.cfg.esercizi[e.n]=S.cfg.esercizi[e.n]||{};if(v==='uni')c.progWo='uni';else delete c.progWo;saveCfg();
   if(!isExec(d)&&!(e.s||[]).some(x=>x[1])&&!e.fin&&e.step==null&&!Array.isArray(e.lad)&&!e._edt&&!e.maxR){
-    const x=pWith({wo:d.wo,pid:e.pid},()=>exFromHistoryJ(e.n,d.d,d.id));
-    if(x&&x.step==null&&!Array.isArray(x.lad)){['b','k','kg','z'].forEach(k=>{e[k]=x[k]});if(!e.pctMan){e.pct=x.pct??null;autoPct(e,d.d)}e._why=x._why;if(x._alt)e._alt=x._alt;else delete e._alt;delete e._altOn;delete e._gsW;const n0=(e.s||[]).length||(x.s||[]).length||4;e.s=[];setN(e,n0);syncSets(e);try{grpSync(d)}catch(z){}scheduleSave()}}
+    const x=pWith({wo:d.wo,pid:e.pid},()=>exFromHistory(e.n,d.d,d.id));
+    if(x&&x.step==null&&!Array.isArray(x.lad)){['b','k','kg','z'].forEach(k=>{e[k]=x[k]});if(!e.pctMan){e.pct=x.pct??null;autoPct(e,d.d)}e._why=x._why;if(x._alt)e._alt=x._alt;else delete e._alt;delete e._altOn;delete e._gsW;if(x.rtT!=null)e.rtT=x.rtT;const n0=ownP(x)?(x.s||[]).length||4:(e.s||[]).length||(x.s||[]).length||4;e.s=[];setN(e,n0);syncSets(e);try{grpSync(d)}catch(z){}scheduleSave()}}
   render()}
 
 /* ---------- v1.6n: «Componi con la guida» per i programmi ---------- */
@@ -6133,6 +6134,202 @@ setTimeout(()=>{const t0=A.tab;Object.assign(A,{
   tab(el){S.tfFrom=null;S.tstBack=0;return t0.apply(this,arguments)},
   tstBackGo(){S.tstBack=0;if(T&&T.done)T=null;S.tab='massimali';S.testSub='test';render();window.scrollTo(0,0)},
   tfBack(){const n=S.tfFrom;try{closeSheet()}catch(x){}S.tfFrom=null;S.tf=newTf();S.tab='esercizi';if(n)S.exSel=n;render();window.scrollTo(0,0)}})},0);
+/* ---------- v1.6y: 1 rep al minuto (prima i minuti, poi il carico) e spiegazioni dei protocolli ---------- */
+function rpmCfg(P){const da=Math.max(1,Math.min(20,Math.round(num(P.giri)||10)));const a=Math.max(da,Math.min(20,Math.round(num(P.rpmA)||Math.max(15,da))));
+  return {prog:P.rpmProg==='kg'?'kg':'min',da,a,passo:Math.max(1,Math.round(num(P.rpmPasso)||2)),rep:Math.min(3,Math.max(1,Math.round(num(P.rep)||1)))}}
+function isRpmE(e){const P=e&&e.pid&&S.protos.get(e.pid);return !!(P&&!P.deleted&&P.tipo==='rpm')}
+function rpmPct(name,kg,iso){const t=maxFor(name,iso);if(!t||!(kg>0))return '';const p=Math.round(kg/t.rm*100);
+  return ` · ${fk(kg)} kg = ${p}% del massimale${p>=100?' (il massimale va aggiornato)':p<80?' (sotto la zona 85–90%)':p>92?' (sopra la zona 85–90%)':''}`}
+function rpmHist(name,iso,skipId){const f=pTier(name,iso,skipId),out=[];for(const s of S.hist){if(!s||s.id===skipId||s.d>iso)continue;for(const e of s.ex||[])if(e.n===name&&!e.fin&&e.st!=='Non eseguito'&&isRpmE(e)&&(e.s||[]).some(x=>x[1])&&(!f||f(s,e))){out.push({s,e});break}if(out.length>=2)break}return out}
+function rpmRes(e,r){const S0=(e.s||[]);const ko=S0.some(x=>x[1]==='ko'||(['ok','fat'].includes(x[1])&&(Number(x[0])||0)<r));const sk=S0.some(x=>x[1]==='skip'||x[1]==='');const fat=S0.some(x=>x[1]==='fat');return ko?'ko':sk?'skip':fat?'fat':'ok'}
+function rpmPlan(e,name,iso,skipId){if(!e||e.fin||!isRpmE(e)||(e.s||[]).some(x=>x[1]))return;const P=S.protos.get(e.pid),C=rpmCfg(P);
+  const H=rpmHist(name,iso,skipId);e.b=C.rep;e.k=0;delete e._alt;delete e._altOn;delete e._gsW;
+  if(!H.length){e.s=[];setN(e,C.prog==='min'?C.da:(num(P.giri)||C.da));syncSets(e);return}
+  const L=H[0],n0=(L.e.s||[]).length||C.da,res=rpmRes(L.e,C.rep),cl=isCl(name),kg0=num(L.e.kg),z0=num(L.e.z)||0,useZ=cl||!(kg0>0);
+  const inc=num((S.cfg.esercizi[name]||{}).inc)||2.5,rnd=v=>v>=20?Math.round(v/2.5)*2.5:Math.round(v*2)/2;
+  e.kg=L.e.kg??e.kg;e.z=L.e.z??e.z;let n=n0,why;const pre=`Ultima volta il ${fmtD(L.s.d)}: ${n0} minuti × ${C.rep}`;
+  if(res==='ok'){if(C.prog==='min'&&n0<C.a){n=Math.min(C.a,n0+C.passo);why=`${pre} tutte riuscite: oggi ${n} minuti, stesso carico.`}
+    else{if(useZ)e.z=Math.round((z0+inc)*100)/100;else e.kg=Math.round((kg0+inc)*100)/100;n=C.prog==='min'?C.da:n0;
+      why=`${pre} tutte riuscite${C.prog==='min'?` al massimo dei minuti (${C.a})`:''}: oggi +${fmtN(inc,1).replace(/,0$/,'')} kg${useZ?' di zavorra':''}${C.prog==='min'?` e si torna a ${C.da} minuti`:''}.`}}
+  else if(res==='fat')why=`${pre}: qualche minuto a fatica, oggi stesso piano.`;
+  else if(res==='skip')why=`${pre}: qualche minuto non eseguito, oggi stesso piano.`;
+  else{const P2=H[1],twice=P2&&rpmRes(P2.e,C.rep)==='ko'&&(P2.e.s||[]).length===n0&&String(P2.e.kg??'')===String(L.e.kg??'')&&String(P2.e.z??'')===String(L.e.z??'');
+    if(!twice)why=`${pre}: qualche singola non riuscita, oggi riprovi con lo stesso piano.`;
+    else if(C.prog==='min'&&n0>C.da){n=Math.max(C.da,n0-C.passo);why=`${pre}: non riuscito due volte di fila, oggi ${n} minuti con lo stesso carico.`}
+    else{if(useZ)e.z=Math.round(z0*0.95*100)/100;else e.kg=rnd(kg0*0.95);why=`${pre}: non riuscito due volte di fila, oggi −5% di carico${useZ?'':` (${fk(e.kg)} kg)`}.`}}
+  e.s=[];setN(e,n);syncSets(e);try{blSync(e,iso)}catch(x){}try{autoPct(e,iso)}catch(x){}
+  e._why=why+(useZ?'':rpmPct(name,num(e.kg),iso))}
+function rpmGiri(mode,c){const d=S.draft;if(mode!=='emom'||!c||!Array.isArray(c.link)||!d)return;const ex=c.link.map(j=>d.ex[j]).filter(Boolean);if(!ex.length||!ex.every(isRpmE))return;
+  const n=Math.max(...ex.map(e=>(e.s||[]).length));if(n>0){c.giri=n;c.giriMax=false}}
+function ttApply(mode,c,tt){const r=ttApplyY(mode,c,tt);try{rpmGiri(mode,c)}catch(x){}try{rtTarget(mode,c)}catch(x){}return r}
+function rpmFields(f){const C=rpmCfg(f),inp=(l,k,v)=>`<label class="f">${l}<input type="number" inputmode="numeric" value="${esc(f[k]??v)}" data-f="pf:${k}"></label>`;
+  return `<div class="seg sm" role="group" aria-label="Progressione" style="grid-column:1/-1;max-width:480px">${[['min','Prima i minuti, poi il carico'],['kg','Solo carico']].map(([k,l])=>`<button data-a="pfSet" data-k="rpmProg" data-v="${k}" aria-pressed="${C.prog===k}">${l}</button>`).join('')}</div>`
+   +(C.prog==='min'?inp('Minuti massimi (fino a 20)','rpmA',C.a)+inp('aumentando di','rpmPasso',C.passo)
+     +`<p class="muted small" style="grid-column:1/-1;margin:0">Si parte dai «Minuti» qui sopra (${C.da}). Se completi tutti i minuti la volta dopo ne fai ${C.passo} in più, fino a ${C.a}; completati anche quelli, sale il carico (l’incremento dell’esercizio, oppure 2,5 kg) e si torna a ${C.da} minuti. Le ripetizioni per minuto restano fisse.</p>`
+     :`<p class="muted small" style="grid-column:1/-1;margin:0">Minuti e ripetizioni restano fissi: se completi tutti i minuti la volta dopo sale il carico (l’incremento dell’esercizio, oppure 2,5 kg).</p>`)}
+function pfFields(){const f=S.pf;const h=pfFieldsY();return f&&f.tipo==='rpm'?h+rpmFields(f):h}
+/* spiegazioni dei protocolli: comprimibili, l'app ricorda aperta/chiusa per tipo */
+const PROG2='<b>Doppia progressione</b>: se completi tutte le serie, la volta dopo la prima serie fa una ripetizione in più, poi le prime due, e così via finché tutte sono salite di una; se una serie non arriva all’obiettivo (o è fallita) rifai lo stesso piano, e con 3 o più serie «a fatica» anche. Nella scheda dell’esercizio puoi mettere un <b>tetto</b> (es. 12): raggiunto, riparti da meno ripetizioni con più carico.';
+const PEXP={
+ sp:{t:'Set&amp;Pause',c:'Serie e recupero: il protocollo più classico, da solo o in superset/triset/giant set (gli esercizi del gruppo uno dopo l’altro, recupero a fine giro).',
+  w:'«Fine serie» fa partire il recupero: fisso (secondi), multiplo della durata della serie (es. ×2) o libero (parti tu con «Inizia serie»). Con 0 secondi è libero.',p:PROG2,
+  s:'Scegli un carico con cui chiudi le ripetizioni previste lasciandone 1–2 di margine. Meglio un intervallo (es. 6-8): parti dal basso e sali.',
+  k:['Imposta tetto, ripartenza e incremento nella scheda dell’esercizio: la progressione va avanti da sola.','Segna «a fatica» le serie dure: l’app non ti fa salire troppo in fretta.']},
+ st:{t:'ST',c:'Serie Target: tutte le serie previste (es. 5×5) con il recupero che ti serve. Conta il tempo totale.',w:'Recupero libero o con un minimo fisso; alla fine vedi il tempo totale.',
+  p:'Serie e ripetizioni restano quelle del protocollo. L’app ti mostra il <b>tempo da battere</b> (l’ultima volta e il record con quel carico). Quando chiudi tutte le serie in almeno il 10% di tempo in meno della prima volta con quel carico, ti propone più carico (l’incremento dell’esercizio, o 2,5 kg). Serie non completate → stesso carico. Il tempo conta se l’hai registrato con il timer.',s:'Un carico da 8–10 ripetizioni massime per un 5×5: le prime serie devono essere facili.',k:['Quando finisci in molto meno tempo, è il momento di aumentare il carico.']},
+ ladder:{t:'Ladder',c:'Una scala di ripetizioni, un gradino per serie (es. 1-2-3-4-5): in salita, in discesa, su e giù, a onda o personalizzata, anche ripetuta.',
+  w:'Il timer segue i gradini; recupero fisso, multiplo della serie o libero. In gruppo gli esercizi si alternano sullo stesso gradino.',
+  p:'La scala resta quella del protocollo. Per progredire allunga la scala (cima più alta), ripetila più volte o aumenta il carico quando la chiudi tutta pulita. Nell’editor «Proponi una ladder» la calcola dai test o dal massimale.',
+  s:'La cima della scala intorno al 50–60% delle tue ripetizioni massime.',k:['Il multiplo della serie è ideale: sui gradini bassi recuperi poco, su quelli alti di più.']},
+ rt:{t:'RT',c:'Ripetizioni Target: un totale da raggiungere (es. 50 trazioni) con tutte le serie che servono.',w:'Dopo ogni serie segni quante ne hai fatte e vedi quante ne mancano.',
+  p:'Il totale di partenza è quello del protocollo; l’app tiene il totale di ogni esercizio. Totale raggiunto con meno serie della volta prima (o in 4 serie o meno) → la volta dopo il totale sale di circa il 7%. Totale non raggiunto → stesso totale. Il timer usa il totale di oggi.',s:'Un totale che chiudi in 5–7 serie senza arrivare al cedimento.',k:['Quando ci metti meno serie (o meno tempo), alza il totale del 5–10%.']},
+ emom:{t:'EMOM',c:'All’inizio di ogni intervallo (di solito 60″) fai le ripetizioni previste; il tempo che avanza è recupero. E2MOM/E3MOM: 2 o 3 esercizi a turno.',
+  w:'Il timer scandisce gli intervalli; segni le ripetizioni durante o dopo. Con giri MAX vai avanti finché ce la fai.',p:PROG2,
+  s:'Ripetizioni che chiudi con 3–4 di margine, così ti restano almeno 20–30″ di recupero per intervallo.',k:['Quando l’intervallo diventa troppo corto per recuperare, è ora di aumentare il carico (con il tetto lo fa l’app).']},
+ edt:{t:'EDT',c:'Escalating Density Training: due esercizi alternati in una PR Zone (es. 15′), più ripetizioni totali possibile senza cedimento.',
+  w:'Il timer conta la PR Zone; confermi le ripetizioni di ogni serie. Con 4 o 6 esercizi 2 o 3 PR Zone, con una pausa.',
+  p:'La volta dopo cerchi di superare il totale. Quando lo superi del 20% rispetto al primo, l’app ti propone circa +5% di carico.',
+  s:'La prima volta l’app propone un carico da 10–12 ripetizioni massime (circa 72% del massimale) e serie da circa metà delle massime.',k:['Serie corte e frequenti all’inizio, più lunghe quando sale la fatica: mai al cedimento.']},
+ amrap:{t:'AMRAP',c:'Più giri possibile in un tempo fisso, gli esercizi del gruppo in fila con le loro ripetizioni.',w:'A ogni esercizio confermi le ripetizioni con ➜; alla fine vedi giri ed esercizi fatti.',
+  p:'Ogni esercizio riparte dalle ripetizioni dell’ultima volta; l’obiettivo è fare più giri.',s:'Ripetizioni tali che un giro duri 30–60″.',k:['Quando fai 2–3 giri in più della prima volta, aumenta ripetizioni o carico.']},
+ circ:{t:'Circuito',c:'Stazioni una dopo l’altra, a tempo o a ripetizioni, con pausa tra le stazioni e riposo a fine giro.',w:'Il timer passa da solo da una stazione all’altra.',
+  p:'Per progredire allunga le stazioni a tempo, aumenta le ripetizioni o i giri, oppure accorcia pause e riposi.',s:'Un ritmo che regge tutti i giri con la stessa qualità.',k:['Cambia una sola cosa alla volta (tempo, giri o pause).']},
+ max:{t:'Max ripetizioni',c:'Una sola serie al massimo delle ripetizioni per ogni esercizio del gruppo, con un riposo tra uno e l’altro.',w:'Il campo parte dal risultato dell’ultima volta: è l’obiettivo da battere.',
+  p:'Serve come finisher o come verifica: confronta il risultato con le volte precedenti nella pagina dell’esercizio.',s:'Riscaldati bene: è una serie a tutta.',k:['Usalo ogni 3–4 settimane per misurare i progressi.']},
+ ft:{t:'Per tempo',c:'Un percorso da finire nel minor tempo possibile, nell’ordine della seduta.',w:'Il timer conta tempo totale e parziali; negli esercizi a ripetizioni somma le serie fino al totale.',
+  p:'Alla fine vedi se hai battuto il record. Quando lo migliori stabilmente, aumenta il lavoro.',s:'Un percorso che finisci in 10–20′ senza fermarti a lungo.',k:['Spezza le ripetizioni in serie che ripeti con poco recupero.']},
+ hst:{t:'HST',c:'Hypertrophy-Specific Training: fasi di 2 settimane (6 sedute) a 15, 10 e 5 ripetizioni, poi 5 negative.',w:'Serie e recupero come in Set&amp;Pause.',
+  p:'Dentro la fase (6 sedute) il carico sale a ogni seduta: con il massimale, dal 18% sotto il carico giusto per quelle ripetizioni fino ad arrivarci alla sesta (15 rip. 65%, 10 rip. 75%, 5 rip. 87% del 1RM); senza massimale circa +4% a seduta. Finita la fase, l’app passa da sola alla successiva (15 → 10 → 5 → 5 negative → di nuovo 15), usando un protocollo HST con la nuova fase (lo crea se non c’è). Serie non completate → stesso carico.',
+  s:'15 rip. ≈ 65% del 1RM, 10 rip. ≈ 75%, 5 rip. ≈ 87%: parti sotto e sali.',k:['1–2 serie per esercizio bastano: conta la frequenza.']},
+ gvt:{t:'GVT',c:'German Volume Training: 10 serie da 10 (o da 5, più pesante) con lo stesso carico e recupero breve.',w:'Serie e recupero; spesso due esercizi opposti alternati nello stesso gruppo.',
+  p:'Serie e ripetizioni restano fisse (10×10 o 10×5). Quando chiudi tutte le serie, la volta dopo l’app propone circa +4,5% di carico (almeno 2,5 kg; a corpo libero, l’incremento dell’esercizio come zavorra). Se una serie non arriva alle ripetizioni → stesso carico.',s:'Circa il 60% del massimale (un peso da 20 ripetizioni) per il 10×10; 75–80% per il 10×5.',k:['Recupero breve (60–90″): il volume conta più del carico.']},
+ btc:{t:'Beat the clock',c:'Un lavoro fisso da finire entro un tempo limite.',w:'Se finisci prima, il tuo tempo è il risultato; allo scadere il timer si ferma e registra quello che hai fatto.',
+  p:'Quando lo finisci con ampio margine, aumenta il lavoro o riduci il limite.',s:'Un lavoro che finisci appena sotto il limite.',k:['Tieni un ritmo costante: chi parte forte di solito non arriva.']},
+ rpm:{t:'1 rep al minuto',c:'Poche ripetizioni pesanti (1, 2 o 3) all’inizio di ogni minuto per N minuti: tanto lavoro di qualità senza accumulare fatica.',
+  w:'Il timer è un EMOM: a ogni intervallo fai le tue ripetizioni e le segni. I minuti della seduta sono quelli proposti dalla progressione.',
+  p:'Le ripetizioni restano fisse. Con «Prima i minuti, poi il carico»: tutti i minuti riusciti → la volta dopo +2 minuti (fino al massimo, es. da 10 a 15); al massimo → più carico (l’incremento dell’esercizio, o 2,5 kg) e si torna ai minuti di partenza. Con «Solo carico»: tutti riusciti → più carico. Qualche minuto a fatica o non eseguito → stesso piano; una singola fallita → riprovi; fallito due volte di fila → 2 minuti in meno, o −5% di carico se sei già al minimo.',
+  s:'Per 1 ripetizione circa l’85–90% del massimale (un po’ meno per 2 o 3): accanto al carico l’app ti mostra la percentuale.',k:['Le singole devono essere pulite e veloci: se rallentano, segnale come «a fatica».','Se la percentuale supera il 100%, aggiorna il massimale.']},
+ step:{t:'A step',c:'Una tabella di step: ogni step ha le ripetizioni di ogni serie, dalla più facile alla più dura.',w:'Serie e recupero (fisso, multiplo della serie o libero).',
+  p:'Step completato → il successivo; fallito → lo ripeti; fallito due volte → indietro di uno; fine tabella → più carico e ripartenza da uno step più basso.',
+  s:'Parti basso: prima serie al 50–60% delle ripetizioni massime. Nel riquadro dello step trovi «Come scegliere lo step da cui partire».',k:['Stesso recupero, esecuzione e carico: ogni step è un passo avanti.']}
+};
+function pExpOpen(t){try{return !!((load('diario-pexp')||{})[t])}catch(x){return false}}
+function pExp(t){const X=PEXP[t];if(!X)return '';return `<details class="pexp2" data-pt="${t}" ${pExpOpen(t)?'open':''}><summary><b>Come funziona: ${X.t}</b></summary>
+  <dl><dt>Cos’è</dt><dd>${X.c}</dd><dt>Con il timer</dt><dd>${X.w}</dd><dt>Come progredisce l’app</dt><dd>${X.p}</dd><dt>Come partire bene</dt><dd>${X.s}</dd>${X.k&&X.k.length?`<dt>Consigli</dt><dd><ul>${X.k.map(x=>`<li>${x}</li>`).join('')}</ul></dd>`:''}</dl></details>`}
+document.addEventListener('toggle',ev=>{const el=ev.target;if(!el||!el.matches||!el.matches('details.pexp2'))return;try{const m=load('diario-pexp')||{};if(el.open)m[el.dataset.pt]=1;else delete m[el.dataset.pt];store('diario-pexp',m)}catch(x){}
+  document.querySelectorAll(`details.pexp2[data-pt="${el.dataset.pt}"]`).forEach(o=>{if(o!==el&&o.open!==el.open)o.open=el.open})},true);
+function vCardZ(e,i){const h=vCardY(e,i),d=S.draft;try{if(!d||!e||e.fin)return h;const P=e.pid&&S.protos.get(e.pid);if(!P||P.deleted||!PEXP[P.tipo]||P.tipo==='step')return h;
+  const first=d.ex.findIndex(x=>{const Q=x&&!x.fin&&x.pid&&S.protos.get(x.pid);return Q&&Q.tipo===P.tipo});if(first!==i)return h;
+  const k=h.lastIndexOf('</section>');return k<0?h:h.slice(0,k)+`<div style="margin-top:10px">${pExp(P.tipo)}</div>`+h.slice(k)}catch(x){return h}}
+(()=>{const st=document.createElement('style');st.textContent=`details.pexp2{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--surface)}details.pexp2 summary{cursor:pointer}
+details.pexp2 dl{margin:8px 0 2px;font-size:14px}details.pexp2 dt{font-weight:700;margin-top:8px}details.pexp2 dd{margin:2px 0 0}details.pexp2 ul{margin:2px 0;padding-left:18px}`;document.head.appendChild(st)})();
+
+/* ---------- v1.6z: progressione propria per GVT, HST, ST e RT ---------- */
+const OWNP=new Set(['rpm','gvt','hst','st','rt']);
+function ownP(e){const P=e&&e.pid&&S.protos.get(e.pid);return P&&!P.deleted&&OWNP.has(P.tipo)?P:null}
+function pHist(name,iso,skipId,tipo,lim){const f=pTier(name,iso,skipId),out=[];for(const s of S.hist){if(!s||s.id===skipId||s.d>iso)continue;
+  for(const e of s.ex||[]){const P=e.n===name&&!e.fin&&e.st!=='Non eseguito'&&(e.s||[]).some(x=>x[1])&&e.pid&&S.protos.get(e.pid);if(P&&P.tipo===tipo&&(!f||f(s,e))){out.push({s,e,P});break}}if(out.length>=(lim||12))break}return out}
+const kgRnd=v=>v>=20?Math.round(v/2.5)*2.5:Math.round(v*2)/2;
+function setRes(e,b){const s=e.s||[];if(s.some(x=>x[1]==='ko'||(['ok','fat'].includes(x[1])&&b!=null&&(Number(x[0])||0)<b)))return 'ko';if(s.some(x=>x[1]==='skip'||x[1]===''))return 'skip';return s.filter(x=>x[1]==='fat').length>=3?'fat':'ok'}
+function incOf(name){return num((S.cfg.esercizi[name]||{}).inc)||2.5}
+function addLoad(e,L,name,pct,abs){const cl=isCl(name),kg0=num(L.e.kg),z0=num(L.e.z)||0;if(cl||!(kg0>0)){e.z=Math.round((z0+(abs||incOf(name)))*100)/100;return `+${fmtN(abs||incOf(name),1).replace(/,0$/,'')} kg di zavorra`}
+  const nk=pct?Math.max(kg0+(kg0>=20?2.5:0.5),kgRnd(kg0*(1+pct))):kg0+(abs||incOf(name));e.kg=Math.round(nk*100)/100;return `${fk(e.kg)} kg (+${fmtN(e.kg-kg0,1).replace(/,0$/,'')} kg)`}
+function gvtPlan(e,P,name,iso,skipId){const H=pHist(name,iso,skipId,'gvt',2),n=num(P.serie)||10,r=num(P.rep)||10;e.b=r;e.k=0;
+  if(!H.length){e.s=[];setN(e,n);const t=maxFor(name,iso),q=r>=8?0.6:0.775;if(t&&!isCl(name)){e.kg=kgRnd(t.rm*q);e._why=`Prima volta in GVT: ${fk(e.kg)} kg, circa il ${Math.round(q*100)}% del massimale (${fk(t.rm)} kg). Quando chiudi tutte le serie, sale del 4–5%.`}return}const L=H[0],res=setRes(L.e,r),pre=`Ultima volta il ${fmtD(L.s.d)}: ${n}×${r}`;e.kg=L.e.kg??e.kg;e.z=L.e.z??e.z;let why;
+  if(res==='ok'||res==='fat')why=`${pre} tutte completate: oggi ${addLoad(e,L,name,0.045)}, stesse serie e ripetizioni.`;
+  else if(res==='skip')why=`${pre}: qualche serie non eseguita, oggi stesso carico.`;else why=`${pre}: qualche serie non completata, oggi stesso carico finché le chiudi tutte.`;
+  e.s=[];setN(e,n);e._why=why}
+const HSTF=['15','10','5','neg'],HSTP={'15':0.65,'10':0.75,'5':0.87,'neg':0.87};
+const hstRep=f=>f==='neg'?5:num(f)||10;
+function hstProto(P,f){const ok=x=>x&&!x.deleted&&x.tipo==='hst'&&String(x.fase||'10')===f&&(num(x.serie)||2)===(num(P.serie)||2)&&(num(x.rest)||0)===(num(P.rest)||0);
+  const old=[...S.protos.values()].find(ok);if(old)return old;const Q={...clone(P),fase:f,rep:String(hstRep(f)),nome:'',src:[],id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),code:nextPCode('hst'),updated:Date.now()};
+  delete Q.deleted;pUniq(Q);S.protos.set(Q.id,Q);saveProtoDoc(Q);return Q}
+function hstPlan(e,P,name,iso,skipId){const H=pHist(name,iso,skipId,'hst',8),n=num(P.serie)||2;
+  let f=String(P.fase||'10'),j=0,Q=P;if(H.length){const f0=String(H[0].P.fase||'10');let c=0;for(const h of H){if(String(h.P.fase||'10')===f0)c++;else break}f=f0;j=c;Q=H[0].P;
+    if(c>=6){f=HSTF[(HSTF.indexOf(f0)+1)%HSTF.length];j=0;Q=hstProto(H[0].P,f)}}
+  const r=hstRep(f);e.pid=Q.id;e.p=pName(Q);e.b=r;e.k=0;e.s=[];setN(e,n);if(!H.length){const t0=maxFor(name,iso),T=t0?t0.rm*HSTP[f]:null;if(T&&!isCl(name))e.kg=kgRnd(T*0.82);e._why=`HST fase ${f==='neg'?'5 negative':r+' rip.'}: seduta 1 di 6${T&&!isCl(name)?`, ${fk(e.kg)} kg; a ogni seduta sale fino a ${fk(kgRnd(T))} kg (${Math.round(HSTP[f]*100)}% del massimale) alla sesta`:''}.`;return}
+  const L=H[0],cl=isCl(name),kg0=num(L.e.kg),t=maxFor(name,iso),fl=setRes(L.e,null)==='ko';e.kg=L.e.kg??e.kg;e.z=L.e.z??e.z;
+  const ph=`fase ${f==='neg'?'5 negative':r+' rip.'}, seduta ${j+1} di 6`;let why=`Ultima volta il ${fmtD(L.s.d)}: `;
+  if(cl||!(kg0>0)){why+=`${ph}. Carico a corpo libero: aumenta la zavorra a ogni seduta.`;if(j===0&&H[0].P.id!==Q.id)why=`Fase finita: oggi ${ph}.`;e._why=why;return}
+  let nk=kg0;if(t){const T=t.rm*HSTP[f],a=T*0.82;nk=kgRnd(a+(T-a)*j/5)}else if(j===0&&String(H[0].P.fase||'10')!==f){nk=kgRnd(kg0*HSTP[f]/HSTP[String(H[0].P.fase||'10')]*0.82)}else nk=kgRnd(kg0*1.04);
+  if(fl&&j>0&&nk>kg0){nk=kg0;why+=`qualche serie non completata, ${ph} con lo stesso carico.`}
+  else why+=j===0&&H[0].P.id!==Q.id?`fase precedente finita (6 sedute): oggi ${ph}, ${fk(nk)} kg.`:`${ph}: ${fk(nk)} kg${nk>kg0?` (+${fmtN(nk-kg0,1).replace(/,0$/,'')} kg)`:''}.`;
+  if(t)why+=` Obiettivo a fine fase: ${fk(kgRnd(t.rm*HSTP[f]))} kg (${Math.round(HSTP[f]*100)}% del massimale).`;
+  e.kg=nk;e._why=why}
+function stPlan(e,P,name,iso,skipId){const H=pHist(name,iso,skipId,'st',12),n=num(P.serie)||5,r=num(P.rep)||5;e.b=r;e.k=0;e.s=[];setN(e,n);if(!H.length)return;
+  const L=H[0],res=setRes(L.e,r),tm=x=>{const v=num(x.e.t);return v>0&&!x.e.tEst?v:null};e.kg=L.e.kg??e.kg;e.z=L.e.z??e.z;
+  const same=H.filter((h,k)=>H.slice(0,k+1).every(x=>String(x.e.kg??'')===String(L.e.kg??'')&&String(x.e.z??'')===String(L.e.z??''))),T=same.map(tm).filter(Boolean),base=T.length?T[T.length-1]:null,best=T.length?Math.min(...T):null,t0=tm(L);
+  const pre=`Ultima volta il ${fmtD(L.s.d)}: ${n}×${r}${t0?` in ${fmtN(t0,1).replace(/,0$/,'')}′`:''}`;let why;
+  if(res==='ko'||res==='skip')why=`${pre}, non tutte completate: oggi stesso carico.`;
+  else if(!t0)why=`${pre}: tempo non registrato (usa il timer), oggi stesso carico.`;
+  else if(base&&same.length>1&&t0<=base*0.9)why=`${pre}: il 10% più veloce della prima volta con questo carico (${fmtN(base,1).replace(/,0$/,'')}′): oggi ${addLoad(e,L,name)}.`;
+  else why=`${pre}. Tempo da battere: ${fmtN(t0,1).replace(/,0$/,'')}′${best&&best<t0?` (record ${fmtN(best,1).replace(/,0$/,'')}′)`:''}${base?`; con ${fmtN(base*0.9,1).replace(/,0$/,'')}′ o meno sale il carico`:''}.`;
+  e._why=why}
+function rtPlan(e,P,name,iso,skipId){const H=pHist(name,iso,skipId,'rt',2),T0=num(P.target)||50;e.b=null;e.k=0;if(!H.length){e.rtT=T0;return}
+  const L=H[0],tg=num(L.e.rtT)||T0,tot=(L.e.s||[]).filter(x=>['ok','fat','ko'].includes(x[1])).reduce((a,x)=>a+(Number(x[0])||0),0),ns=(L.e.s||[]).filter(x=>['ok','fat','ko'].includes(x[1])).length;
+  const P2=H[1],ns2=P2&&(num(P2.e.rtT)||T0)===tg?(P2.e.s||[]).filter(x=>['ok','fat','ko'].includes(x[1])).length:null;let nt=tg,why=`Ultima volta il ${fmtD(L.s.d)}: ${tot} di ${tg} in ${ns} serie`;
+  if(tot<tg)why+=`: oggi stesso totale (${tg}).`;
+  else if((ns2&&ns<ns2)||ns<=4){nt=Math.max(tg+1,Math.round(tg*1.07));why+=`${ns2&&ns<ns2?`, meno serie della volta prima (${ns2})`:''}: oggi il totale sale a ${nt}.`}
+  else why+=`: oggi stesso totale (${tg}); quando ci metti meno serie, sale.`;
+  e.rtT=nt;e._why=why}
+function protoPlan(e,name,iso,skipId){const P=ownP(e);if(!P||P.tipo==='rpm'||e.fin||(e.s||[]).some(x=>x[1]))return;delete e._alt;delete e._altOn;delete e._gsW;
+  if(P.tipo==='gvt')gvtPlan(e,P,name,iso,skipId);else if(P.tipo==='hst')hstPlan(e,P,name,iso,skipId);else if(P.tipo==='st')stPlan(e,P,name,iso,skipId);else if(P.tipo==='rt')rtPlan(e,P,name,iso,skipId);
+  syncSets(e);try{blSync(e,iso)}catch(x){}try{autoPct(e,iso)}catch(x){}}
+function rtTarget(mode,c){const d=S.draft;if(mode!=='rt'||!c||!d)return;const e=Array.isArray(c.link)?d.ex[c.link[0]]:null;if(e&&num(e.rtT)>0&&ownP(e)&&ownP(e).tipo==='rt')c.target=num(e.rtT)}
+
+/* ---------- v1.6za: dati di base mancanti per il protocollo (con regole di ripiego) ---------- */
+const NDF={
+ hst:'Senza massimale il carico sale di circa il 4% a ogni seduta partendo dall’ultimo che hai usato, e al cambio di fase lo ricalcolo con le percentuali tipiche (15 rip. 65%, 10 rip. 75%, 5 rip. 87%).',
+ gvt:'Senza massimale parti dal carico che scrivi tu; quando chiudi tutte le serie l’app aggiunge il 4–5%. Non posso però dirti se il carico di partenza è quello giusto (circa il 60% del massimale, un peso da 20 ripetizioni).',
+ rpm:'Senza massimale la progressione (prima i minuti, poi il carico) funziona lo stesso: manca solo la percentuale del massimale accanto al carico, per capire se sei nella zona 85–90%.',
+ edt:'Senza massimale la prima volta usi il carico che scrivi tu (l’ideale è un peso da 10–12 ripetizioni massime); poi la progressione EDT funziona normalmente.',
+ step:'Senza dati sulle ripetizioni massime parti dallo step 1 e la tabella ti porta avanti da sola: ci vorrà qualche seduta in più per arrivare allo step giusto.',
+ bw:'Senza peso corporeo non posso calcolare il carico degli esercizi a corpo libero: conto solo la zavorra, e %1RM, INOL e calorie non sono affidabili.',
+ st:'Senza il tempo registrato con il timer non posso confrontare i tempi: ti propongo lo stesso carico finché non registri il tempo.'};
+const NDREP={hst:null,gvt:20,rpm:3,edt:10};
+function ndOff(k,n){const o=S.cfg.ndOff||{};return !!o[k+'|'+n]}
+function ndNeed(e,d){if(!e||!e.n||e.fin||!d||isExec(d)||(e.s||[]).some(x=>x[1]))return null;const P=e.pid&&S.protos.get(e.pid);const out=[];
+  if(isCl(e.n)&&!bwAt(d.d))out.push('bw');
+  if(P&&!P.deleted){const t=P.tipo;
+    if(['hst','gvt','rpm','edt'].includes(t)&&!maxFor(e.n,d.d))out.push(t);
+    if(t==='step'){let q=null;try{q=stepRM(e.n,d.d,d.id,e)}catch(x){}if(!q)out.push('step')}
+    if(t==='st'){const H=pHist(e.n,d.d,d.id,'st',1);if(!H.length||!(num(H[0].e.t)>0&&!H[0].e.tEst))out.push('st')}}
+  return out.filter(k=>!ndOff(k,e.n)&&!(d.ndSkip&&d.ndSkip[k+'|'+e.n]))}
+function ndForm(k,e,i){const n=esc(e.n),kg=num(e.kg),inp=(id,l,v,w)=>`<label class="f" style="max-width:${w||130}px">${l}<input type="number" inputmode="decimal" step="any" id="${id}-${i}" value="${v??''}"></label>`;
+  if(k==='bw')return {t:`Manca il peso corporeo`,w:`Serve per calcolare il carico di ${n} (peso corporeo + zavorra).`,f:inp('ndbw','Peso di oggi (kg)',lastBW?(lastBW(e.n)||''):'',160),b:'Salva il peso'};
+  if(k==='step')return {t:`A step: mancano le ripetizioni massime di ${n}`,w:'Mi servono per scegliere lo step da cui partire (prima serie a circa il 60% del massimo).',f:inp('ndmr','Ripetizioni massime in una serie','',220),b:'Salva (stima)'};
+  if(k==='st')return {t:'ST: usa il timer',w:`Per ${n} conta il tempo totale: avvia il timer del blocco, così il tempo si registra da solo e la volta dopo hai il tempo da battere.`,f:'',b:''};
+  const lb={hst:'HST',gvt:'GVT',rpm:'1 rep al minuto',edt:'EDT'}[k],why={hst:'per calcolare il carico di ogni seduta della fase',gvt:'per il carico di partenza (circa il 60%)',rpm:'per mostrarti la percentuale del massimale (zona 85–90%)',edt:'per il carico della prima volta (circa il 72%)'}[k];
+  return {t:`${lb}: manca il massimale di ${n}`,w:`Mi serve ${why}. Se non lo conosci, basta una stima: il carico con cui fai un certo numero di ripetizioni.${isCl(e.n)?' Per gli esercizi a corpo libero scrivi il carico totale (peso corporeo + zavorra).':''}`,
+    f:inp('ndrm','Massimale (kg)','',140)+'<span class="muted small" style="align-self:center">oppure</span>'+inp('ndkg','Carico (kg)',kg>0?kg:'',120)+inp('ndrep','per ripetizioni',NDREP[k]??(e.b||''),120)
+    +`<div style="flex-basis:100%"><span class="small">Ripetizioni: </span>${[...new Set([5,6,NDREP[k]??(e.b||10)])].filter(Boolean).map(r=>`<button class="btn sm" data-a="ndRep" data-i="${i}" data-v="${r}" style="min-height:0;padding:4px 10px;margin:2px">${r}</button>`).join('')}<p class="muted small" style="margin:4px 0 0">Scegli il numero di ripetizioni di cui conosci meglio il carico: le stime da 5–6 ripetizioni sono di solito le più precise.</p></div>`,b:'Salva (stima)'}}
+function ndBox(e,i,d){const L=ndNeed(e,d);if(!L||!L.length)return '';return L.map(k=>{const F=ndForm(k,e,i);return `<div class="ndbox"><p class="small" style="margin:0"><b>${F.t}</b></p><p class="small" style="margin:4px 0 0">${F.w}</p>
+  ${F.f?`<div class="row" style="align-items:flex-end;gap:8px;margin-top:6px;flex-wrap:wrap">${F.f}</div>`:''}
+  <details class="small" style="margin-top:6px"><summary>Se vai avanti senza: regole di ripiego</summary><p style="margin:4px 0 0">${NDF[k]}</p></details>
+  <div class="row" style="margin-top:8px;gap:8px">${F.b?`<button class="btn primary" data-a="ndSave" data-k="${k}" data-i="${i}">${F.b}</button>`:''}<button class="btn" data-a="ndLater" data-k="${k}" data-i="${i}">${F.b?'Non ora':'Ok'}</button><button class="btn ghost" data-a="ndNever" data-k="${k}" data-i="${i}">Non ricordarmelo più</button></div></div>`}).join('')}
+async function ndSaveTest(e,d,t){t.id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);t.n=e.n;t.d=d.d<todayIso()?d.d:todayIso();t.from=t.d;t.note='Stima dalla seduta';t.updated=Date.now();
+  if(t.tipo!=='maxrep'){const rm=testRM(t);if(!rm)return false;t.rm=Math.round(rm*10)/10}S.tests.set(t.id,t);await saveTestDoc(t);try{await applyTest(t)}catch(x){}return t}
+function ndReplan(e,d){if((e.s||[]).some(x=>x[1]))return;const x=pWith({wo:d.wo,pid:e.pid},()=>exFromHistory(e.n,d.d,d.id));const P=e.pid&&S.protos.get(e.pid);
+  if(x&&x.pid===e.pid){['kg','z','b','k','rtT','_why','step','lad'].forEach(k=>{if(x[k]!==undefined)e[k]=x[k]});e.s=x.s}else if(P){applyProto(e,P)}
+  try{stepNorm(e,d)}catch(z){}try{blSync(e,d.d,true)}catch(z){}try{autoPct(e,d.d)}catch(z){}}
+setTimeout(()=>Object.assign(A,{
+  async ndSave(el){const d=S.draft,i=+el.dataset.i,k=el.dataset.k,e=d&&d.ex[i];if(!e)return;const v=id=>num(($('#'+id+'-'+i)||{}).value);let msg='';
+    if(k==='bw'){const kg=v('ndbw');if(!(kg>0)){sheet(`<h3>Peso mancante</h3><p class="muted">Scrivi il peso di oggi in kg.</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`);return}
+      const m={id:'m'+Date.now().toString(36),d:todayIso(),vals:{peso:kg},note:'Dalla seduta',updated:Date.now()};S.misure.set(m.id,m);await saveMisDoc(m);d.ex.forEach(x=>{try{blSync(x,d.d,true)}catch(z){}});msg=`Peso ${fk(kg)} kg salvato nei Dati biometrici.`}
+    else if(k==='step'){const r=v('ndmr');if(!(r>0)){sheet(`<h3>Dato mancante</h3><p class="muted">Scrivi quante ripetizioni fai al massimo in una serie.</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`);return}
+      await ndSaveTest(e,d,{tipo:'maxrep',rep:r,kg:num(e.kg)||0});delete e.step;msg=`${esc(e.n)}: ${r} ripetizioni massime (stima) salvate nei Test.`}
+    else{const rm=v('ndrm'),kg=v('ndkg'),rp=v('ndrep');let t=null;if(rm>0)t=await ndSaveTest(e,d,{tipo:'1rm',kg:rm});else if(kg>0&&rp>0)t=await ndSaveTest(e,d,{tipo:'reps',kg,rep:rp,rir:0});
+      if(!t){sheet(`<h3>Dato mancante</h3><p class="muted">Scrivi il massimale, oppure carico e ripetizioni (fino a 30).</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`);return}
+      msg=`${esc(e.n)}: massimale ${fmtN(t.rm,1)} kg${rm>0?'':` (stima da ${fk(kg)} kg × ${rp})`}, salvato nei Test e valido da oggi. Quando farai un test vero, varrà quello.`}
+    ndReplan(e,d);scheduleSave();render();sheet(`<h3>Salvato</h3><p class="muted">${msg} Il piano di oggi è aggiornato.</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
+  ndRep(el){const x=$('#ndrep-'+el.dataset.i);if(x){x.value=el.dataset.v;x.focus()}const k=$('#ndkg-'+el.dataset.i);if(k&&!k.value)k.focus()},
+  ndLater(el){const d=S.draft,i=+el.dataset.i,e=d&&d.ex[i];if(!e)return;(d.ndSkip=d.ndSkip||{})[el.dataset.k+'|'+e.n]=1;persistDraft();render()},
+  ndNever(el){const d=S.draft,i=+el.dataset.i,e=d&&d.ex[i];if(!e)return;(S.cfg.ndOff=S.cfg.ndOff||{})[el.dataset.k+'|'+e.n]=1;saveCfg();render()},
+  ndReset(){delete S.cfg.ndOff;saveCfg();render();sheet(`<h3>Avvisi ripristinati</h3><p class="muted">Gli avvisi sui dati mancanti torneranno a comparire nelle sedute.</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)}
+}),0);
+(()=>{const st=document.createElement('style');st.textContent=`.ndbox{border:1.5px solid #F59E0B;background:color-mix(in srgb,#F59E0B 10%,var(--surface));border-radius:10px;padding:10px 12px;margin:0 0 10px}.ndbox .f input{width:100%;box-sizing:border-box}`;document.head.appendChild(st)})();
+function vCard(e,i){const h=vCardZ(e,i),d=S.draft;try{const b=ndBox(e,i,d);if(!b)return h;const tag=`<section class="card" id="card-${i}">`;return h.includes(tag)?h.replace(tag,tag+b):b+h}catch(x){return h}}
+
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
   if(S.downloads){try{await S.downloads.save({filename,data})}catch(e){}return}
