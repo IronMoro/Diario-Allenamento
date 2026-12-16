@@ -1161,13 +1161,13 @@ async function progFrom(src,wo,nome,dt){
 }
 function woUsed(){const u=new Set();[...S.hist,...S.progs].forEach(x=>{if(x.wo)u.add(String(x.wo).toUpperCase())});Object.keys(S.cfg.woTpl||{}).forEach(w=>u.add(String(w).toUpperCase()));return u}
 function woFree(){const u=woUsed();for(let i=0;i<26;i++){const c=String.fromCharCode(65+i);if(!u.has(c))return c}for(let i=1;i<100;i++){if(!u.has('W'+i))return 'W'+i}return ''}
-function vSaveAsk(){const d=S.draft,done=isExec(d),wo=String(d.wo||'').trim(),f=S.svNew||{nome:'',wo:woFree(),dove:'corso',d:isoMinus(todayIso(),-1)};
+function vSaveAsk(){const d=S.draft,done=isExec(d),wo=String(d.wo||'').trim(),f=S.svNew||{nome:d.nome||'',wo:woFree(),dove:'corso',d:isoMinus(todayIso(),-1)};
   return `<h3>Salva, programma…</h3>
   ${wo?`<div class="card" style="margin:10px 0"><b>Aggiorna il WO ${esc(wo)}</b><p class="muted small" style="margin:4px 0 8px">Esercizi, protocolli, finisher e nome valgono anche le prossime volte che apri ${esc(wo)} da «In corso». Non crea sedute nuove${done?'':': questa seduta resta aperta e va nello storico solo quando segni la prima serie'}.</p><button class="btn primary" data-a="svWo">Aggiorna il WO ${esc(wo)}</button></div>`
-    :`<div class="card" style="margin:10px 0"><b>Manca il WO</b><p class="muted small" style="margin:4px 0 0">Scrivi un codice nel campo WO in alto (es. A): serve per ritrovare e ripetere questo allenamento.</p></div>`}
+    :`<div class="card" style="margin:10px 0"><b>Manca il WO</b><p class="muted small" style="margin:4px 0 0">Scrivi un codice nel campo WO in alto (es. A), oppure usa «Salva come nuovo WO» qui sotto: questa seduta prenderà quel codice. Serve per ritrovare e ripetere questo allenamento.</p></div>`}
   ${done?'':`<div class="card" style="margin:10px 0"><b>Programma per un altro giorno</b><p class="muted small" style="margin:4px 0 8px">La trovi in «Programmate» così com’è; diventa una seduta vera quando segni la prima serie.</p>
     <div class="row" style="align-items:flex-end"><label class="f" style="width:170px">Data<input type="date" id="svData" value="${esc(f.d)}"></label><button class="btn" data-a="svProg">Programma</button></div></div>`}
-  <div class="card" style="margin:10px 0"><b>Salva come nuovo WO</b><p class="muted small" style="margin:4px 0 8px">Una copia con un codice nuovo; questa seduta resta com’è.</p>
+  <div class="card" style="margin:10px 0"><b>Salva come nuovo WO</b><p class="muted small" style="margin:4px 0 8px">${wo?'Una copia con un codice nuovo; questa seduta resta com’è.':'Crea il WO con un codice nuovo; questa seduta, che non ha ancora un WO, prende lo stesso codice (e il nome, se non ne ha uno).'}</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label class="f">Nome<input type="text" id="svNome" value="${esc(f.nome)}" maxlength="50" placeholder="es. Spinta pesante"></label>
       <label class="f">WO (nuovo)<input type="text" id="svWo" value="${esc(f.wo)}" maxlength="6" autocapitalize="characters" style="text-transform:uppercase"></label></div>
     <div class="seg sm" role="group" aria-label="Dove salvarlo" style="max-width:420px;margin:8px 0"><button data-a="svDove" data-v="corso" aria-pressed="${f.dove!=='prog'}">In «In corso»</button><button data-a="svDove" data-v="prog" aria-pressed="${f.dove==='prog'}">Programmata</button></div>
@@ -3415,12 +3415,13 @@ const A={
   async svNew(){const d=S.draft;if(!d)return;const g=id=>($('#'+id)||{}).value||'',nome=g('svNome').trim(),wo=g('svWo').trim().toUpperCase(),err=$('#svErr'),dove=(S.svNew&&S.svNew.dove)||'corso',dt=g('svNData')||isoMinus(todayIso(),-1);
     S.svNew={nome,wo,dove,d:dt};
     if(!wo){err.textContent='Indica un WO.';return}if(woUsed().has(wo)){err.textContent=`Il WO ${wo} esiste già: scegline un altro (libero, ad esempio ${woFree()}).`;return}
-    let open='';
+    let open='';const link=!String(d.wo||'').trim();
     if(dove==='prog'){const ex=clone(d.ex).map(e=>{e.s=isFt(e)?[]:(e.s||[]).map((x,j)=>[planned(e,j)??x[0]??'','']);delete e._why;return e});
       const x=sessionObj({...d,id:`${dt}_${Date.now().toString(36)}`,d:dt,wo,nome,ex,prog:true,tempi:null,ft:null,_d0:null,set:null});delete x.tempi;delete x.ft;x.prog=true;await writeSession(x);if(S.mode==='db'){S.sed.set(x.id,x);merge()}
       open=`<button class="btn primary" data-a="progOpen" data-id="${esc(x.id)}">Apri il nuovo WO</button>`}
     else{woTplSave(d,wo,nome);merge();open=`<button class="btn primary" data-a="fromTpl" data-wo="${esc(wo)}">Apri il nuovo WO</button>`}
-    closeSheet();render();sheet(`<h3>Nuovo WO ${esc(wo)}</h3><p class="muted">${nome?`«${esc(nome)}» `:''}${dove==='prog'?`programmato per ${ggOf(dt).toLowerCase()} ${fmtD(dt)}: lo trovi in «Programmate»`:'lo trovi in «In corso»'}. La seduta aperta resta com’era.</p><div class="row" style="margin-top:12px">${open}<button class="btn" data-a="closeSheet">Resta su questa</button></div>`)},
+    if(link){d.wo=wo;delete d.wo0;if(!String(d.nome||'').trim()&&nome)d.nome=nome;d.updated=Date.now();if(dove!=='prog')woTplSave(d,wo,nome);if(d.prog||isExec(d)||S.sed.has(d.id))saveNow();else scheduleSave();if(dove!=='prog')open=''}
+    closeSheet();render();sheet(`<h3>Nuovo WO ${esc(wo)}</h3><p class="muted">${nome?`«${esc(nome)}» `:''}${dove==='prog'?`programmato per ${ggOf(dt).toLowerCase()} ${fmtD(dt)}: lo trovi in «Programmate»`:'lo trovi in «In corso»'}. ${link?`Anche questa seduta ora è il WO ${esc(wo)}.`:'La seduta aperta resta com’era.'}</p><div class="row" style="margin-top:12px">${open}<button class="btn${open?'':' primary'}" data-a="closeSheet">${open?'Resta su questa':'Ok'}</button></div>`)},
   svWoClose(){const d=S.draft;if(!d||!d.wo)return;woTplSave(d,d.wo);A.closeDraft({dataset:{ok:1}});sheet(`<h3>WO ${esc(d.wo)} aggiornato</h3><p class="muted">La seduta non è andata nello storico perché non hai fatto serie; le modifiche valgono le prossime volte che apri ${esc(d.wo)}.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
   async progUpd(){const d=S.draft;if(!d)return;const done=d.ex.some(e=>(e.s||[]).some(x=>x[1]));if(!done)d.prog=true;closeSheet();await saveNow();S.draft=null;store('diario-bozza',null);S.saveMsg='';render();
     sheet(`<h3>${done?'Seduta salvata':'Seduta programmata salvata'}</h3><p class="muted">${done?'È nello storico.':'La trovi in Nuova seduta, tra le «Sedute programmate».'}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
