@@ -601,7 +601,7 @@ const slug=n=>String(n).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'
 const isoMinus=(iso,days)=>{const t=new Date(isoUTC(iso)-days*864e5);return `${t.getUTCFullYear()}-${pad(t.getUTCMonth()+1)}-${pad(t.getUTCDate())}`};
 async function saveMisDoc(m){
   try{if(S.mode==='db')await S.base.collection('misure').doc(m.id).set(m);
-    else{const o={};S.misure.forEach((v,k)=>o[k]=v);store('diario-misure',o)}}catch(e){}
+    else lsMerge('diario-misure',S.misure)}catch(e){}
 }
 const MIS=[['peso','Peso corporeo','kg'],['torace','Torace braccia aperte','cm'],['spalle','Spalle','cm'],['braccio','Braccio contratto destro','cm'],['coscia','Coscia sotto gluteo','cm'],['polpaccio','Polpaccio max destro','cm'],['vita','Ombelico','cm']];
 const misList=()=>[...S.misure.values()].filter(m=>!m.deleted&&m.d).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
@@ -609,11 +609,11 @@ function lastBW(n){const m=misList().find(x=>x.vals&&num(x.vals.peso)>0);if(m)re
   const t=[...S.tests.values()].filter(x=>!x.deleted&&num(x.bw)>0&&(!n||x.n===n)).sort((a,b)=>a.d<b.d?1:-1)[0];return t?num(t.bw):''}
 async function saveTestDoc(t){
   try{if(S.mode==='db')await S.base.collection('test').doc(t.id).set(t);
-    else{const m={};S.tests.forEach((v,k)=>m[k]=v);store('diario-test',m)}}catch(e){}
+    else lsMerge('diario-test',S.tests)}catch(e){}
 }
 async function writeSession(c){
   if(S.mode==='db')await S.base.collection('sedute').doc(c.id).set(c);
-  else{const all=load('diario-sedute')||{};all[c.id]=c;store('diario-sedute',all);S.sed.set(c.id,c);merge()}
+  else{const all=load('diario-sedute')||{};all[c.id]=c;if(!store('diario-sedute',all))spaceWarn();S.sed.set(c.id,c);merge()}
 }
 function ensureDefaults(force){
   if(!S.testsLoaded||!S.stor.size)return 0;
@@ -1327,7 +1327,7 @@ const pName=P=>{if(RGN.on&&P&&typeof P==='object'){let v=RGN.pn.get(P);if(v===un
 const protoList=()=>{const M=S.protos;if(RGN.on&&RGN.pl&&RGN.plM===M&&RGN.plN===M.size)return RGN.pl.slice();const L=[...M.values()].filter(P=>P&&!P.deleted).map(P=>[pName(P),P]).sort((a,b)=>COLL.compare(a[0],b[0])).map(x=>x[1]);if(RGN.on){RGN.pl=L.slice();RGN.plM=M;RGN.plN=M.size}return L};
 async function saveProtoDoc(P){
   try{if(S.mode==='db')await S.base.collection('protocolli').doc(P.id).set(P);
-    else{const o={};S.protos.forEach((v,k)=>o[k]=v);store('diario-proto',o)}}catch(e){}
+    else lsMerge('diario-proto',S.protos)}catch(e){}
 }
 const normP=x=>String(x||'').toLowerCase().replace(/[″“”"']/g,'"').replace(/\s+/g,' ').trim();
 function matchProto(text){const t=normP(text);if(!t)return null;return protoList().find(P=>normP(pName(P))===t||(P.src||[]).some(x=>normP(x)===t))||null}
@@ -4407,7 +4407,7 @@ function vStruct(d){
     const TL=tm?timerList().filter(t=>t.mode===tm.mode):[];if(tm&&!TL.some(t=>t.id===tm.id))TL.unshift(tm);
     const who=n>1?`del gruppo ${esc(b.g)}`:'dell’esercizio';
     return `<div class="blk${edit?' on':''}"><div class="blk-h"><span class="blk-k">${b.g?esc(b.g):k+1}</span><div style="min-width:0;flex:1"><b>${b.g?`Gruppo ${esc(b.g)}`:'Da solo'}</b>: ${b.idx.map(j=>`${exIcon(d.ex[j].n,20)} ${esc(d.ex[j].n||'–')}`).join(' + ')}</div>${B.length>1?`<span class="blk-mv"><button class="btn" data-a="blkMove" data-k="${k}" data-d="-1" ${k?'':'disabled'} aria-label="Sposta prima">↑</button><button class="btn" data-a="blkMove" data-k="${k}" data-d="1" ${k<B.length-1?'':'disabled'} aria-label="Sposta dopo">↓</button></span>`:''}</div>${b.idx.length>1&&b.g?vGrpOrd(d,b):vGrpOne(d,b)}
-      <label class="f blk-r blk-p">Protocollo ${who}${blkProtoSel(d,i,n,okP?P:null)}</label>${okP?'':e.p?`<div class="warnx small">Nessun protocollo registrato (testo: «${esc(e.p)}»).</div>`:''}
+      <label class="f blk-r blk-p">Protocollo ${who}${blkProtoSel(d,i,n,okP?P:null)}</label>${okP?'':e.p?`<div class="warnx small">${e.pid?'Il protocollo di questo blocco non c’è più su questo dispositivo':'Nessun protocollo registrato'} (testo: «${esc(e.p)}»). <button class="btn" data-a="blkRecreate" data-i="${i}" style="margin-top:6px">Ricrea dal testo</button></div>`:''}
         ${okP&&!fit?`<div class="warnx small">Non adatto a ${n===1?'un esercizio da solo':`un gruppo di ${n} esercizi`}: ${esc(fitHint(P,n))}.</div>`:''}${mixed?'<div class="warnx small">Gli esercizi del gruppo hanno protocolli diversi: scegline uno per tutto il gruppo.</div>':''}
       ${tm?`<label class="f blk-r blk-t">Timer ${who}<select data-f="bt:${i}">${TL.map(t=>`<option value="${esc(t.id)}" ${t.id===tm.id?'selected':''}>${esc(tmName(t))}</option>`).join('')}</select></label><div class="muted small blk-t">${esc(tp.label)}${tm.tt?`: ${esc(ttDesc(tm.mode,tm.tt))} (tempi del timer, al posto di quelli del protocollo)`:''}${tm.std?'. Preparazione, avvisi e colori: quelli generali della scheda Timer':`. ${esc((x=>x.charAt(0).toUpperCase()+x.slice(1))(tDesc(tm.mode,tm.cfg,tm.kind).replace(/^[^,]*(, )?/,''))||'Preparazione, avvisi e colori generali')}`}.</div>`:''}
       <div class="row" style="margin-top:8px"><button class="btn" data-a="blkProto" data-i="${i}">${okP?'Modifica protocollo':'Crea il protocollo'}</button>${okP?`<button class="btn" data-a="blkProtoNew" data-i="${i}">Crea un nuovo protocollo</button>`:''}${tm?`<button class="btn" data-a="blkTimer" data-i="${i}">Modifica timer</button>`:''}${okP&&peers?`<button class="btn" data-a="pidAll" data-i="${i}">Usa questo protocollo anche per…</button>`:''}${tm&&peers?`<button class="btn" data-a="tidAll" data-i="${i}">Usa questo timer anche per…</button>`:''}</div>
@@ -6330,6 +6330,29 @@ setTimeout(()=>Object.assign(A,{
 }),0);
 (()=>{const st=document.createElement('style');st.textContent=`.ndbox{border:1.5px solid #F59E0B;background:color-mix(in srgb,#F59E0B 10%,var(--surface));border-radius:10px;padding:10px 12px;margin:0 0 10px}.ndbox .f input{width:100%;box-sizing:border-box}`;document.head.appendChild(st)})();
 function vCard(e,i){const h=vCardZ(e,i),d=S.draft;try{const b=ndBox(e,i,d);if(!b)return h;const tag=`<section class="card" id="card-${i}">`;return h.includes(tag)?h.replace(tag,tag+b):b+h}catch(x){return h}}
+
+/* v1.6zc: protocolli, misure e test salvati sul dispositivo vengono uniti a quelli già registrati: niente si perde */
+function lsMerge(k,M){const o=load(k)||{};let back=0;
+  Object.entries(o).forEach(([id,v])=>{if(v&&!M.has(id)){M.set(id,v);back++}});
+  const out={};M.forEach((v,id)=>out[id]=v);if(!store(k,out))spaceWarn();return back}
+function spaceWarn(){if(S.spaceWarned)return;S.spaceWarned=true;const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,2000);return}
+  sheet(`<h3>Memoria piena</h3><p class="muted">Il dispositivo non ha più spazio per i dati dell’app: l’ultima modifica potrebbe non essere stata salvata. Esporta subito un backup e libera un po’ di spazio, poi riapri l’app.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)};setTimeout(show,300)}
+function protoFromName(t,n){const x=String(t||'').replace(/[“”"]/g,'″').trim();let m;
+  if(m=x.match(/^E([23])?MOM (\d+) giri: (.+)$/)){const parts=m[3].split('/').map(y=>y.trim()).filter(Boolean).slice(0,3);
+    const slots=parts.map(y=>{const r=y.match(/(\d+)″(?:\s*x\s*([\d-]+))?/);return {sec:r?+r[1]:60,rep:r&&r[2]?r[2]:''}});const k=Math.max(1,Math.min(3,+(m[1]||1),slots.length||1));
+    while(slots.length<3)slots.push({sec:60,rep:''});return {tipo:'emom',k,slots,sec:slots[0].sec,rep:slots[0].rep,giri:+m[2],giriMax:false,restGiro:0,group:k>1?'super':'single'}}
+  if(m=x.match(/^1 rep al minuto x (\d+)/i))return {tipo:'rpm',giri:+m[1],rep:'1',sec:60,group:'single'};
+  if(/^(A step|Ladder|Scala|HST|GVT|Finisher|AMRAP|RT\b|ST\b|For time|Circuito|Max|Test|Rest-Pause|Set\s*&\s*Pause)/i.test(x))return null;
+  return protoFromText(t,n)}
+Object.assign(A,{
+  blkRecreate(el){const d=S.draft,i=+el.dataset.i;if(!d||!d.ex[i])return;const e=d.ex[i],idx=d.gV?grpOf(d,i):[i];let P=matchProto(e.p);
+    if(P&&P.deleted)P=null;
+    if(!P){const q=protoFromName(e.p,(e.s||[]).length||num(e.ns));
+      if(!q){sheet(`<h3>Non riesco a ricrearlo</h3><p class="muted">Dal testo «${esc(e.p||'')}» non ricavo un protocollo. Usa «Crea il protocollo» qui sotto, oppure importa un backup che lo contiene.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`);return}
+      P={...newPf(),...q,id:'p'+Date.now().toString(36),nome:'',src:[e.p],updated:Date.now()};delete P.editId;['sugSrc','sugVol'].forEach(x=>delete P[x]);
+      S.protos.set(P.id,P);try{ensureCodes()}catch(x){}saveProtoDoc(P)}
+    idx.forEach(j=>applyKeep(d.ex[j],P));S.pf=null;scheduleSave();render()},
+});
 
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
