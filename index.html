@@ -436,6 +436,7 @@ const RPE={'Facile':6.5,'Facile/Liscia':7.5,'Liscia':8,'Liscia/Difficile':8.5,'D
 const REPMAX=[[0.5,30],[0.6,20],[0.63,18],[0.65,15],[0.67,12],[0.7,11],[0.75,10],[0.77,9],[0.8,8],[0.83,7],[0.85,6],[0.87,5],[0.9,4],[0.93,3],[0.95,2],[1,1]];
 const ESITO={'':'Da fare',ok:'Completata',fat:'A fatica',ko:'Fallita',skip:'Non eseguita'};
 const WEEK0=Date.UTC(2023,0,9);
+const WKS=()=>{try{return (S.cfg.unita||{}).wk===0?0:1}catch(e){return 1}};
 
 /* ---------- utilità ---------- */
 const $=s=>document.querySelector(s);
@@ -444,9 +445,11 @@ const pad=n=>String(n).padStart(2,'0');
 const todayIso=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const isoUTC=iso=>{const [y,m,d]=iso.split('-').map(Number);return Date.UTC(y,m-1,d)};
 const ggOf=iso=>GIORNI[new Date(isoUTC(iso)).getUTCDay()];
-const weekOf=iso=>Math.floor((isoUTC(iso)-WEEK0)/864e5/7);
-const mondayOf=iso=>{const t=isoUTC(iso);const wd=(new Date(t).getUTCDay()+6)%7;const m=new Date(t-wd*864e5);return `${m.getUTCFullYear()}-${pad(m.getUTCMonth()+1)}-${pad(m.getUTCDate())}`};
-const fmtD=iso=>iso?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';
+const weekOf=iso=>Math.floor((isoUTC(iso)-WEEK0+(WKS()?0:864e5))/864e5/7);
+const mondayOf=iso=>{const t=isoUTC(iso);const wd=(new Date(t).getUTCDay()+7-WKS())%7;const m=new Date(t-wd*864e5);return `${m.getUTCFullYear()}-${pad(m.getUTCMonth()+1)}-${pad(m.getUTCDate())}`};
+const DFMT=()=>{try{return (S.cfg.unita||{}).df||'dmy'}catch(e){return 'dmy'}};
+const fmtD=iso=>{if(!iso)return '';const y=iso.slice(0,4),m=iso.slice(5,7),d=iso.slice(8,10),f=DFMT();return f==='ymd'?`${y}-${m}-${d}`:f==='mdy'?`${m}/${d}/${y}`:`${d}/${m}/${y}`};
+const fmtDM=iso=>{if(!iso)return '';const m=iso.slice(5,7),d=iso.slice(8,10),f=DFMT();return f==='ymd'?`${m}-${d}`:f==='mdy'?`${m}/${d}`:`${d}/${m}`};
 const NFC={},COLL=new Intl.Collator('it'),RGN={on:false,pn:new WeakMap(),lb:new Map(),pl:null};
 const fmtN=(v,d=0)=>v==null||!isFinite(v)?'–':(NFC[d]||(NFC[d]=new Intl.NumberFormat('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(Number(v));
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return `${Math.floor(s/60)}:${pad(s%60)}`};
@@ -954,7 +957,7 @@ async function init(){
     S.tests=new Map(Object.entries(load('diario-test')||{}));S.testsLoaded=true;
     S.misure=new Map(Object.entries(load('diario-misure')||{}));
     S.protos=new Map(Object.entries(load('diario-proto')||{}));S.protosLoaded=true;
-    merge();if(window.DIARIO_DEMO&&!load('diario-demo-seeded')&&!S.hist.length)await demoSeed();else await demoStepTop();ensureDefaults();ensureProtos();ensureCodes();render();profAsk();bioCheck();autoOffer();setTimeout(()=>autoBak(true),4000);setTimeout(()=>window.__importDone&&window.__importDone(),1200);return;
+    merge();if(window.DIARIO_DEMO&&!load('diario-demo-seeded')&&!S.hist.length)await demoSeed();else await demoStepTop();S.dgP0=new Set(S.protos.keys());ensureDefaults();ensureProtos();ensureCodes();render();profAsk();bioCheck();dgStart();autoOffer();setTimeout(()=>autoBak(true),4000);setTimeout(()=>window.__importDone&&window.__importDone(),1200);return;
   }
   S.base=db.doc(`data/users/${uid}/diario${PID==='main'?'':'_'+PID}`);S.db=db;S.uid=uid;S.userNS=user;dbCacheLoad();
   try{
@@ -1058,7 +1061,7 @@ function acPickOld(b){const el=AC_EL;if(!el)return;clearTimeout(AC_T);
 document.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('#acBox')){ev.stopPropagation();ev.preventDefault()}},true);
 window.addEventListener('scroll',acPos,{passive:true});window.addEventListener('resize',acPos);if(window.visualViewport){visualViewport.addEventListener('resize',acPos);visualViewport.addEventListener('scroll',acPos)}
 function render(){if(RGN.on)return renderG();RGN.on=true;RGN.pn=new WeakMap();RGN.lb=new Map();RGN.pl=null;try{return renderG()}finally{RGN.on=false;RGN.pl=null}}
-function renderG(){if(!S.plan&&!S.tmEdit&&S.tcBak&&S.tcBak.sess)tcRestore('sess');
+function renderG(){wkApply();if(!S.plan&&!S.tmEdit&&S.tcBak&&S.tcBak.sess)tcRestore('sess');
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
   const m=$('#main');
   if(S.tab==='diario')m.innerHTML=vDiario();
@@ -1066,6 +1069,7 @@ function renderG(){if(!S.plan&&!S.tmEdit&&S.tcBak&&S.tcBak.sess)tcRestore('sess'
   else if(S.tab==='esercizi')m.innerHTML=vEsercizi();
   else if(S.tab==='massimali')m.innerHTML=vMassimali();
   else if(S.tab==='guida')m.innerHTML=vGuida();
+  else if(S.tab==='impost')m.innerHTML=vImpost();
   else m.innerHTML=vStorico();
   document.body.classList.toggle('lock',S.tab==='timer'&&!!((T&&!T.done)||(SES&&['pre','warm','cool'].includes(SES.phase))));
   if(document.querySelector('.run.full'))fitRun();
@@ -1152,7 +1156,7 @@ function vNuova(){
     ${corso.length?`<p class="muted small" style="margin:12px 0 0">Tocca un WO per allenarti: copio gli esercizi dell’ultima volta e propongo il piano successivo.</p>
     <div class="tpl">${corso.map(x=>woCard(x,`<button class="btn ghost" data-a="woArch" data-wo="${esc(x.wo)}">Archivia</button>`)).join('')}</div>`:'<p class="empty">Nessun WO in corso: crea una seduta nuova, oppure rimettine in corso uno dagli archiviati.</p>'}
     <div class="row" style="margin-top:6px"><button class="btn primary" data-a="newSess" data-v="corso">+ Nuova seduta</button><button class="btn" data-a="wzStart" data-v="new">Componi con la guida</button>${S.hist.length?'<button class="btn ghost" data-a="woPanel">Rinomina WO</button>':''}</div>`;
-  return `<div class="top" style="align-items:center;flex-wrap:wrap"><h1>Sedute</h1>${profChip()}</div>${banner()}${demoCard()}${vBenvenuto()}${aperta}${seg}${body}`;
+  return `<div class="top" style="align-items:center;flex-wrap:wrap"><h1>Sedute</h1>${profChip()}${gearBtn()}</div>${banner()}${demoCard()}${vBenvenuto()}${aperta}${seg}${body}`;
 }
 async function progFrom(src,wo,nome,dt){
   const d={id:`${dt}_${Date.now().toString(36)}`,d:dt,wo,nome,ex:src.ex.filter(e=>e.n&&!e.fin).map(e=>pWith({wo,pid:e.pid},()=>exFromHistory(e.n,dt,null))),note:'',prog:true};
@@ -2245,7 +2249,7 @@ function vStorico(){
   ${vLoadWeek()}<div class="row" style="margin-bottom:16px">
     ${vStFind()}<p class="muted small" style="flex-basis:100%;margin:0">P = ha sedute programmate · A = archiviato · tra parentesi le volte eseguite${S.storWo?' (esercizi: nel WO scelto)':''}</p>
   </div>
-  <div class="row" style="margin:-6px 0 16px">${canSave()?`<button class="btn" data-a="exportCsv">Esporta CSV (Excel)</button><button class="btn" data-a="exportBak">Esporta backup completo</button>`:''}<button class="btn" data-a="importBtn">Importa backup</button></div>
+  <div class="row" style="margin:-6px 0 16px">${canSave()?`<button class="btn" data-a="exportCsv">Esporta CSV (Excel)</button><button class="btn" data-a="exportBak">Esporta backup completo</button>`:''}<button class="btn" data-a="importBtn">Importa backup</button>${S.mode==='local'?'<button class="btn" data-a="dgShow">Registro dati</button>':''}</div>
   <p class="muted small" style="margin:-8px 0 14px">Il <b>backup completo</b> salva tutto: sedute, WO, esercizi (monolaterali, icone, progressione), protocolli, timer registrati e impostazioni dei timer, test e massimali, dati biometrici, profilo e promemoria. Con «Importa backup» lo carichi su un altro dispositivo. Il CSV è solo il diario, da aprire con Excel.</p>`;
   h+=`<p class="muted small" style="margin:-8px 0 14px">GYMER, versione ${APP_VER}. ${S.mode==='db'?'Dati salvati nel tuo account Claude':'Dati salvati su questo dispositivo'}: ${S.hist.length} sedute${S.prof.list.length>1?`, profilo «${esc(profName(PID))}»`:''}${S.mode==='local'?(S.persist===true?'; memoria protetta: il browser non la cancella da solo.':S.persist===false?'; memoria non protetta: esporta un backup ogni tanto (installare l’app aiuta a proteggerla).':''):''}</p>`;
   if(!S.hist.length)return h+`<p class="empty">${S.mode==='loading'?'Carico lo storico…':'Nessuna seduta salvata. Le sedute che registri nella scheda Sedute compaiono qui.'}</p>`;
@@ -4142,7 +4146,7 @@ Object.assign(A,{
 
 /* ---------- backup: scelta all'esportazione, controllo del file, copia di sicurezza automatica ---------- */
 function bakObj(){const all=new Map(S.stor);for(const [id,x] of S.sed)all.set(id,x);
-  return {app:'diario-allenamento',v:2,ver:APP_VER,profilo:profName(PID),exported:new Date().toISOString(),cfg:S.cfg,sedute:[...all.values()],test:[...S.tests.values()],misure:[...S.misure.values()],protocolli:[...S.protos.values()]}}
+  return {app:'diario-allenamento',v:2,ver:APP_VER,profilo:profName(PID),exported:new Date().toISOString(),cfg:S.cfg,sedute:[...all.values()],test:[...S.tests.values()],misure:[...S.misure.values()],protocolli:[...S.protos.values()],log:dgGet()}}
 function vExpAsk(){const k=bakCounts(bakObj()),loc=S.mode==='local';
   return `<h3>Esporta il backup completo</h3><p class="muted">Salvo in un file ${k.sed} sedute${k.wo?`, ${k.wo} WO`:''}, ${k.test} test e massimali, ${k.mis} misurazioni, ${k.pro} protocolli${k.tim?`, ${k.tim} timer`:''} e tutte le impostazioni${S.prof.list.length>1?` del profilo «${esc(profName(PID))}»`:''}.</p>
    <p class="small" style="margin:8px 0 4px"><b>Esporta</b>: i dati restano anche su questo dispositivo.</p>
@@ -4158,11 +4162,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function vClearAsk(pre){return `<h3>Svuotare questo dispositivo?</h3><p class="muted">${pre} Ora cancello da questo dispositivo sedute, WO, esercizi, protocolli, timer, test, dati biometrici e impostazioni${S.prof.list.length>1?` del profilo «${esc(profName(PID))}»`:''}. Non si può annullare: per riaverli dovrai importare il backup.</p>
    <div class="row" style="margin-top:14px"><button class="btn danger" data-a="devClear" style="border:1px solid var(--ko)">Svuota questo dispositivo</button><button class="btn primary" data-a="closeSheet">Non svuotare</button></div>`}
 let autoT=0;
-function autoBak(force){try{if(S.cleared||!window.AndroidBridge||!AndroidBridge.autoSave||S.mode!=='local'||!S.hist.length)return;if(!force&&Date.now()-autoT<300000)return;
-  const d=JSON.stringify(bakObj());if(d===S.lastAuto)return;if(AndroidBridge.autoSave(String(PID),d)){S.lastAuto=d;autoT=Date.now()}}catch(e){}}
+function autoBak(force){try{if(S.cleared||S.dgHold||!window.AndroidBridge||!AndroidBridge.autoSave||S.mode!=='local'||!S.hist.length)return;if(!force&&Date.now()-autoT<300000)return;
+  const d=JSON.stringify(bakObj());if(d===S.lastAuto)return;if(AndroidBridge.autoSave(String(PID),d)){S.lastAuto=d;autoT=Date.now();S.autoAt=autoT}}catch(e){}}
 function autoOffer(){try{if(!window.AndroidBridge||!AndroidBridge.autoLoad||S.hist.length)return;const t=AndroidBridge.autoLoad(String(PID));if(!t)return;
   const o=JSON.parse(t);if(!o||o.app!=='diario-allenamento'||!Array.isArray(o.sedute)||!o.sedute.length)return;const k=bakCounts(o);
-  const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,1500);return}S.impObj=o;
+  const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,1500);return}S.impObj=o;S.dgAutoObj=o;
     sheet(`<h3>Ritrovare i tuoi dati?</h3><p class="muted">L’app su questo dispositivo è vuota, ma c’è la copia di sicurezza automatica del ${fmtD(String(o.exported||'').slice(0,10))}: ${k.sed} sedute, ${k.test} test, ${k.mis} misurazioni, ${k.pro} protocolli e le impostazioni.</p>
       <div class="row" style="margin-top:14px"><button class="btn primary" data-a="impGo" data-m="all">Ripristina</button><button class="btn" data-a="closeSheet">No, grazie</button></div>`)};
   setTimeout(show,900)}catch(e){}}
@@ -4488,7 +4492,7 @@ Object.assign(A,{
 
 function exCat(n){const k=exCatOld(n);if(k)return k;const c=S.cfg.esercizi&&S.cfg.esercizi[n];if(c&&c.cat!=null)return k;const x=String(n||'');return /gatto|cat.?camel|circonduz/i.test(x)?'mob':/piccion|pigeon|bambino|child.?s? ?pose|pinza/i.test(x)?'stretch':''}
 /* ---------- v1.4l: elenco degli esercizi a colonne, con filtri ---------- */
-const fmtDs=iso=>iso?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(2,4)}`:'';
+const fmtDs=iso=>{if(!iso)return '';const y=iso.slice(2,4),m=iso.slice(5,7),d=iso.slice(8,10),f=DFMT();return f==='ymd'?`${y}-${m}-${d}`:f==='mdy'?`${m}/${d}/${y}`:`${d}/${m}/${y}`};
 const EXFD=[['lati','Lati',[['','Tutti'],['bi','Bilaterali'],['mono','Monolaterali']]],['car','Carico',[['','Tutti'],['att','Con attrezzi'],['cl','A corpo libero']]],['tipo','Tipo',[['','Tutti'],['all','Allenamento'],['stretch','Stretching'],['mob','Mobilità']]],['uso','Uso',[['','Tutti'],['si','Già usati'],['no','Mai usati']]]];
 function vExFilt(){const F=S.exF||{};return `<div class="exf">${EXFD.map(([k,l,o])=>`<label class="f">${l}<select data-f="exf:${k}">${o.map(([v,t])=>`<option value="${v}" ${(F[k]||'')===v?'selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div>`}
 function vExList(){
@@ -5067,7 +5071,7 @@ async function emFix(tries){tries=tries||0;if(EMFIX_RUN)return;
     sheet(`<h3>Tempi degli EMOM corretti</h3><p class="muted">Un errore registrava un tempo troppo lungo negli EMOM e in «1 rep al minuto». L’ho corretto in ${done.length===1?'questo esercizio':`questi ${done.length} esercizi`}; densità e PowerIndex si ricalcolano da soli.</p>
       <ul class="small">${done.sort((a,b)=>a.d<b.d?-1:1).map(x=>`<li>${fmtD(x.d)} · ${esc(x.n)}: ${fmtN(x.from,0)}′ → <b>${x.to}′</b></li>`).join('')}</ul><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)};setTimeout(show,1500)}}
 setTimeout(()=>emFix(0),2500);
-async function importBackup(obj,mode){const r=await importBackupOld(obj,mode);setTimeout(()=>emFix(0),1500);return r}
+async function importBackup(obj,mode){const r=await importBackupOld(obj,mode);setTimeout(()=>emFix(0),1500);dgAfterImport(obj,mode,r);return r}
 
 /* ---------- v1.5j: conferma prima di modificare un esercizio già usato in sedute eseguite ---------- */
 function exDoneN(n){let k=0;for(const s of S.hist)if((s.ex||[]).some(e=>e.n===n&&(e.s||[]).some(x=>x[1])))k++;return k}
@@ -6015,7 +6019,7 @@ function ldWeek(){const to=todayIso(),D=ldDays(to,56),day=k=>D.get(isoMinus(to,k
 function acwrZ(r){return r==null?['','Servono almeno 2 settimane di sedute']:r<0.8?['#0284C7','Sotto il solito: stai scaricando']:r<=1.3?['#16A34A','Zona giusta']:r<=1.5?['#F59E0B','Stai aumentando: attenzione']:['#DC2626','Aumento troppo rapido: rischio di sovraccarico']}
 function vLoadWeek(){let L;try{L=ldWeek()}catch(x){return ''}if(!L.W.some(w=>w.n))return '';const mx=Math.max(1,...L.W.map(w=>w.load)),[zc,zt]=acwrZ(L.acwr);
   return `<details class="card ldw" style="margin-bottom:16px"><summary><b>Carico degli ultimi 7 giorni</b>: ${fmtN(L.ac)} · ${L.n7} ${L.n7===1?'seduta':'sedute'} · ≈ ${fmtN(L.kc7)} kcal${L.acwr!=null?` · <span style="color:${zc};font-weight:700">rapporto ${fmtN(L.acwr,2)}</span>`:''}</summary>
-   <div class="wkb">${L.W.map(w=>`<div title="Settimana del ${fmtD(w.mo)}: carico ${fmtN(w.load)}, ${w.n} sedute, ≈ ${fmtN(w.kcal)} kcal"><i style="height:${Math.round(w.load/mx*100)}%"></i><span>${w.mo.slice(8,10)}/${w.mo.slice(5,7)}</span></div>`).join('')}</div>
+   <div class="wkb">${L.W.map(w=>`<div title="Settimana del ${fmtD(w.mo)}: carico ${fmtN(w.load)}, ${w.n} sedute, ≈ ${fmtN(w.kcal)} kcal"><i style="height:${Math.round(w.load/mx*100)}%"></i><span>${fmtDM(w.mo)}</span></div>`).join('')}</div>
    <div class="metrics" style="border-top:0">${`<div><span>Ultimi 7 giorni</span><b>${fmtN(L.ac)}</b></div><div><span>Media 4 settimane</span><b>${fmtN(L.ch)}</b></div><div><span>Rapporto 7g / 4 sett.</span><b style="color:${zc}">${L.acwr!=null?fmtN(L.acwr,2):'–'}</b></div><div><span>Monotonia</span><b>${L.mono!=null?fmtN(L.mono,2):'–'}</b></div><div><span>Strain</span><b>${L.strain!=null?fmtN(L.strain):'–'}</b></div><div><span>Calorie 7 giorni</span><b>≈ ${fmtN(L.kc7)}</b></div>`}</div>
    <p class="small" style="margin:6px 0 0"><b style="color:${zc}">${zt}</b></p>
    <p class="muted small" style="margin:4px 0 0">Carico di una seduta = fatica (1–10) × minuti. Il rapporto confronta gli ultimi 7 giorni con la media delle ultime 4 settimane: tra 0,8 e 1,3 vai bene, sopra 1,5 hai aumentato troppo in fretta. Monotonia = media ÷ deviazione dei carichi giornalieri (sopra 2: giorni troppo uguali); strain = carico × monotonia. Sono stime per orientarti, non valori medici.</p></details>`}
@@ -6335,7 +6339,7 @@ function vCard(e,i){const h=vCardZ(e,i),d=S.draft;try{const b=ndBox(e,i,d);if(!b
 function lsMerge(k,M){const o=load(k)||{};let back=0;
   Object.entries(o).forEach(([id,v])=>{if(v&&!M.has(id)){M.set(id,v);back++}});
   const out={};M.forEach((v,id)=>out[id]=v);if(!store(k,out))spaceWarn();return back}
-function spaceWarn(){if(S.spaceWarned)return;S.spaceWarned=true;const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,2000);return}
+function spaceWarn(){if(S.spaceWarned)return;S.spaceWarned=true;dgLog('spazio');const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,2000);return}
   sheet(`<h3>Memoria piena</h3><p class="muted">Il dispositivo non ha più spazio per i dati dell’app: l’ultima modifica potrebbe non essere stata salvata. Esporta subito un backup e libera un po’ di spazio, poi riapri l’app.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)};setTimeout(show,300)}
 function protoFromName(t,n){const x=String(t||'').replace(/[“”"]/g,'″').trim();let m;
   if(m=x.match(/^E([23])?MOM (\d+) giri: (.+)$/)){const parts=m[3].split('/').map(y=>y.trim()).filter(Boolean).slice(0,3);
@@ -6352,6 +6356,114 @@ Object.assign(A,{
       P={...newPf(),...q,id:'p'+Date.now().toString(36),nome:'',src:[e.p],updated:Date.now()};delete P.editId;['sugSrc','sugVol'].forEach(x=>delete P[x]);
       S.protos.set(P.id,P);try{ensureCodes()}catch(x){}saveProtoDoc(P)}
     idx.forEach(j=>applyKeep(d.ex[j],P));S.pf=null;scheduleSave();render()},
+});
+
+/* v1.6zd: registro di diagnostica (ultimi 30 eventi) e controlli sui dati salvati nel dispositivo */
+const DG_REL='1.6zd';
+function dgGet(){const L=load('diario-log');return Array.isArray(L)?L:[]}
+function dgN(){const all=new Set([...S.stor.keys(),...S.sed.keys()]);const live=M=>{let n=0;M.forEach(x=>{if(x&&!x.deleted)n++});return n};
+  return {sed:all.size,pro:S.protos.size,mis:S.misure.size,test:S.tests.size,wo:Object.keys(S.cfg.woTpl||{}).length,
+    liv:{sed:S.hist.length,pro:live(S.protos),mis:live(S.misure),test:live(S.tests)}}}
+function dgLog(ev,x){try{const a=dgGet(),n=dgN(),last=a[a.length-1];
+    if(ev==='avvio'&&!x&&last&&last.ev==='avvio'&&JSON.stringify(last.n)===JSON.stringify(n)&&last.r===DG_REL){last.t2=Date.now();last.k=(last.k||1)+1}
+    else{const e={t:Date.now(),ev,r:DG_REL,n};if(x)e.x=x;a.push(e);while(a.length>30)a.shift()}
+    store('diario-log',a)}catch(e){}}
+const DGK=[['pro','protocolli'],['mis','misurazioni'],['test','test e massimali']];
+function dgStart(){try{if(S.mode!=='local')return;const a=dgGet(),prev=[...a].reverse().find(e=>e&&e.n),n=dgN(),drop={},n0={...n,pro:S.dgP0?S.dgP0.size:n.pro};
+    if(prev)DGK.forEach(([k])=>{if((prev.n[k]||0)>(n0[k]||0))drop[k]=prev.n[k]-n0[k]});
+    if(!Object.keys(drop).length){dgLog('avvio');return}
+    let nat=null;try{if(window.AndroidBridge&&AndroidBridge.autoLoad){const t=AndroidBridge.autoLoad(String(PID));if(t)nat=JSON.parse(t)}}catch(e){nat=null}
+    const back={pro:0,mis:0,test:0};if(nat&&nat.app==='diario-allenamento'){
+      (nat.protocolli||[]).forEach(P=>{if(P&&P.id&&!S.protos.has(P.id))back.pro++});(nat.misure||[]).forEach(m=>{if(m&&m.id&&!S.misure.has(m.id))back.mis++});(nat.test||[]).forEach(t=>{if(t&&t.id&&!S.tests.has(t.id))back.test++})}
+    const can=back.pro+back.mis+back.test>0;dgLog('calo',{drop,da:prev.t,nat:can?back:null});
+    if(can){S.dgHold=true;S.dgNat=nat}
+    const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,1500);return}
+      const lst=DGK.filter(([k])=>drop[k]).map(([k,l])=>`${drop[k]} ${l}`).join(', ');
+      sheet(`<h3>Mancano dei dati</h3><p class="muted">Rispetto all’ultima volta (${fmtD(new Date(prev.t).toISOString().slice(0,10))}) su questo dispositivo mancano ${lst}.</p>
+        ${can?`<p class="small">La copia di sicurezza automatica del dispositivo li contiene ancora: posso rimetterli (aggiungo solo quello che manca, non tocco il resto).</p>
+        <div class="row" style="margin-top:12px"><button class="btn primary" data-a="dgRecover">Recupera</button><button class="btn" data-a="dgSkip">No</button></div>`
+        :`<p class="small">Importa l’ultimo backup con «Aggiungi ai miei dati» per riaverli. Il registro dati (in Storico) conserva quello che è successo.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`}`)};
+    setTimeout(show,1200)}catch(e){}}
+function dgVerify(){const bad=[];if(S.mode!=='local')return bad;
+  const chk=(k,M,l)=>{const miss=()=>{const o=load(k)||{};return [...M.keys()].filter(id=>!o[id]).length};const m1=miss();if(!m1)return;lsMerge(k,M);bad.push({l,m:m1,still:miss()})};
+  chk('diario-proto',S.protos,'protocolli');chk('diario-misure',S.misure,'misurazioni');chk('diario-test',S.tests,'test');
+  const sm=()=>{const ids=new Set((load('diario-storico')||[]).map(x=>x&&x.id));Object.keys(load('diario-sedute')||{}).forEach(id=>ids.add(id));return [...S.stor.keys(),...S.sed.keys()].filter(id=>!ids.has(id)).length};
+  const s1=sm();if(s1){const m={};S.sed.forEach((v,id)=>m[id]=v);const ok=store('diario-storico',[...S.stor.values()])&&store('diario-sedute',m);if(!ok)spaceWarn();bad.push({l:'sedute',m:s1,still:sm()})}
+  const cm=()=>{const c=load('diario-config')||{};return Object.keys(S.cfg.woTpl||{}).filter(k=>!(c.woTpl||{})[k]).length};
+  const c1=cm();if(c1){if(!store('diario-config',S.cfg))spaceWarn();bad.push({l:'WO',m:c1,still:cm()})}
+  return bad}
+function dgAfterImport(obj,mode,r){if(S.mode!=='local')return;const kind=obj&&obj===S.dgAutoObj?'ripristino':'import';S.dgAutoObj=null;
+  setTimeout(()=>{let bad=[];try{bad=dgVerify()}catch(e){}
+    dgLog(kind,{mode,file:bakCounts(obj),new:{sed:r.n,pro:r.np,mis:r.nm,test:r.nt},bad:bad.length?bad:undefined});
+    try{autoBak(true)}catch(e){}
+    if(!bad.length)return;const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,1500);return}
+      const still=bad.some(b=>b.still);
+      sheet(`<h3>${still?'Salvataggio non riuscito':'Salvataggio ricontrollato'}</h3><p class="muted">Dopo l’importazione ho riletto i dati salvati nel dispositivo: mancavano ${bad.map(b=>`${b.m} ${b.l}`).join(', ')}. ${still?'Ho provato a salvarli di nuovo ma non ci sono riuscito: esporta subito un backup e non chiudere l’app.':'Li ho salvati di nuovo e ora ci sono tutti.'}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)};show()},2500)}
+const DGEV={avvio:'Apertura',import:'Importazione',ripristino:'Ripristino automatico',calo:'Mancano dati',spazio:'Memoria piena',recupero:'Recupero dalla copia automatica'};
+Object.assign(A,{
+  dgShow(){const a=dgGet().slice().reverse();const f=t=>{const d=new Date(t);return fmtD(d.toISOString().slice(0,10))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+    const cn=n=>n?`${n.sed} sedute · ${n.pro} protocolli · ${n.mis} misure · ${n.test} test · ${n.wo} WO`:'';
+    const xt=e=>{const x=e.x;if(!x)return'';if(e.ev==='calo')return 'Mancano: '+DGK.filter(([k])=>x.drop&&x.drop[k]).map(([k,l])=>`${x.drop[k]} ${l}`).join(', ')+(x.nat?' (presenti nella copia automatica)':'');
+      if(x.file)return `${x.mode==='all'?'Ripristina tutto':'Aggiungi'} · nel file ${x.file.sed} sedute, ${x.file.pro} protocolli, ${x.file.mis} misure · nuovi ${x.new.sed}/${x.new.pro||0}/${x.new.mis||0}`+(x.bad?' · da risalvare: '+x.bad.map(b=>`${b.m} ${b.l}${b.still?' (non riuscito)':''}`).join(', '):'');
+      if(x.add)return 'Rimessi: '+x.add;return''};
+    sheet(`<h3>Registro dati</h3><p class="muted small">Gli ultimi 30 eventi su questo dispositivo, dal più recente. Viene salvato anche nel backup.</p>
+      ${a.length?`<ul class="small" style="padding-left:18px">${a.map(e=>`<li style="margin-bottom:6px"><b>${esc(DGEV[e.ev]||e.ev)}</b> · ${f(e.t)}${e.k>1?` (${e.k} volte, ultima ${f(e.t2)})`:''}<br><span class="muted">${esc(cn(e.n))}</span>${xt(e)?`<br>${esc(xt(e))}`:''}</li>`).join('')}</ul>`:'<p class="small">Ancora nessun evento.</p>'}
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Chiudi</button></div>`)},
+  async dgRecover(){const o=S.dgNat;S.dgNat=null;closeSheet();if(!o){S.dgHold=false;return}
+    const sub={app:o.app,sedute:[],protocolli:o.protocolli||[],misure:o.misure||[],test:o.test||[]};let r={};
+    try{r=await importBackupOld(sub,'add')}catch(e){}S.dgHold=false;
+    /* tolgo i protocolli ricostruiti dal testo in questa apertura: ora ci sono gli originali */
+    if(S.dgP0&&r.np){const keep=new Set(sub.protocolli.map(P=>P&&P.id));let rm=0;[...S.protos.keys()].forEach(id=>{if(!S.dgP0.has(id)&&!keep.has(id)){S.protos.delete(id);rm++}});
+      if(rm){const out={};S.protos.forEach((v,id)=>out[id]=v);if(!store('diario-proto',out))spaceWarn();try{ensureCodes(true)}catch(e){}}}let bad=[];try{bad=dgVerify()}catch(e){}
+    const add=[r.np?r.np+' protocolli':'',r.nm?r.nm+' misurazioni':'',r.nt?r.nt+' test':''].filter(Boolean).join(', ')||'niente';
+    dgLog('recupero',{add});try{autoBak(true)}catch(e){}render();
+    sheet(`<h3>Dati recuperati</h3><p class="muted">Ho rimesso ${esc(add)}.${bad.some(b=>b.still)?' Il salvataggio però non è riuscito del tutto: esporta subito un backup.':''}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
+  dgSkip(){S.dgNat=null;S.dgHold=false;closeSheet()},
+});
+
+/* v1.6ze: sezione Impostazioni */
+const APP_REL='1.6ze';
+function wkApply(){const o=WKS()?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];if(PWO.join()!==o.join()){PWO.splice(0,7,...o);PWL.splice(0,7,...o.map(d=>'DLMMGVS'[d]))}}
+const GEAR='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+function gearBtn(){return `<button class="btn ghost" data-a="impOpen" aria-label="Impostazioni" title="Impostazioni" style="${S.prof.list.length>1?'':'margin-left:auto;'}padding:6px 8px">${GEAR}</button>`}
+const IMPSEC=[['pr','Profilo'],['un','Unità e lingua'],['pm','Promemoria'],['sd','Sedute nuove'],['ts','Timer e suoni'],['sq','Squadra'],['dt','Dati e backup'],['in','Informazioni']];
+function impSeg(lbl,k,opts,cur,note){return `<div style="margin:0 0 12px"><div class="muted small" style="margin:0 0 4px">${lbl}</div><div class="seg sm" role="group" aria-label="${esc(lbl)}" style="margin:0;max-width:520px">${opts.map(([v,l,off])=>`<button data-a="unSet" data-k="${k}" data-v="${v}" aria-pressed="${String(cur)===String(v)}" ${off?'disabled style="opacity:.45"':''}>${l}</button>`).join('')}</div>${note?`<p class="muted small" style="margin:4px 0 0">${note}</p>`:''}</div>`}
+function impDev(){let ch=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.slice(0,NS.length)!==NS)continue;const r=k.slice(NS.length);if(r.indexOf('diario-')!==0)continue;const at=r.indexOf('@');if((at<0?'main':r.slice(at+1))!==PID)continue;ch+=k.length+(localStorage.getItem(k)||'').length}}catch(e){}return ch*2}
+function impBody(id){const card=b=>`<section class="card">${b}</section>`,U=S.cfg.unita||{};
+  if(id==='pr')return vProfilo().replace(/<h3[^>]*>Profilo<\/h3>/,'')+vProfili();
+  if(id==='un')return card(impSeg('Peso','peso',[['kg','kg'],['lb','lb',1]],'kg','Le libbre arriveranno più avanti.')+impSeg('Distanza','dist',[['km','km'],['mi','miglia',1]],'km','Le miglia arriveranno più avanti.')
+    +impSeg('Formato data','df',[['dmy','17/12/2026'],['ymd','2026-12-17'],['mdy','12/17/2026']],U.df||'dmy')+impSeg('La settimana inizia','wk',[[1,'Lunedì'],[0,'Domenica']],U.wk===0?0:1,'Vale per i riepiloghi settimanali, i grafici per settimana e i programmi.')
+    +`<label class="f" style="max-width:260px">Lingua<select disabled><option>Italiano</option></select></label><p class="muted small" style="margin:6px 0 0">Altre lingue in arrivo.</p>`);
+  if(id==='pm')return vBioRem().replace(/<h3[^>]*>Promemoria<\/h3>/,'');
+  if(id==='sd'){const c=cdCfg();return card(vSesCfg())+card(`<div class="muted small" style="margin:0 0 6px">Tempi del conto alla rovescia (scheda Timer)</div><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">${c.p.map((x,i)=>`<label class="f">Tempo ${i+1} (s)<input type="number" inputmode="numeric" min="1" max="3600" value="${esc(x)}" data-f="cdi:${i}"></label>`).join('')}</div><p class="small" style="margin:6px 0 0"><button class="btn ghost" data-a="impCdDef" style="min-height:0;padding:2px 0">Tempi iniziali</button></p>`)}
+  if(id==='ts')return card(vSound());
+  if(id==='sq')return vTeam();
+  if(id==='dt'){const loc=S.mode==='local',n=dgN(),b=loc?impDev():0,mb=b/1048576;
+    const ag=S.autoAt?(()=>{const d=new Date(S.autoAt);return `${fmtD(d.toISOString().slice(0,10))} alle ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`})():'non ancora in questa apertura';
+    return card(`<div class="row" style="margin:0 0 12px">${canSave()?'<button class="btn primary" data-a="exportBak">Esporta backup completo</button><button class="btn" data-a="exportCsv">Esporta CSV (Excel)</button>':''}<button class="btn" data-a="importBtn">Importa backup</button></div>
+      <div class="small" style="display:grid;gap:8px;margin:0 0 12px">
+        <div><span class="muted">${loc?'Sul dispositivo':'Nel tuo account'}</span><br>${n.liv.sed} sedute · ${n.liv.pro} protocolli · ${n.liv.mis} misure · ${n.liv.test} test · ${n.wo} WO</div>
+        ${loc?`<div><span class="muted">Spazio usato</span><br>${mb<0.1?'meno di 0,1':fmtN(mb,1)} MB</div>`:''}
+        ${loc&&window.AndroidBridge&&AndroidBridge.autoSave?`<div><span class="muted">Copia di sicurezza automatica</span><br>${ag}</div>`:''}
+        ${loc&&S.persist!=null?`<div><span class="muted">Protezione dalla pulizia automatica</span><br>${S.persist?'attiva ✓':'non attiva'}</div>`:''}</div>
+      ${loc?'<button class="btn" data-a="dgShow">Registro dati</button>':''}
+      ${loc&&canSave()?`<div style="border-top:1px solid var(--line);margin:16px 0 0;padding-top:12px"><button class="btn ghost danger" data-a="exportBak">Svuota questo dispositivo…</button><p class="muted small" style="margin:4px 0 0">Prima ti faccio esportare il backup, poi ti chiedo conferma.</p></div>`:''}`)}
+  if(id==='in')return card(`<p style="margin:0 0 10px">GYMER ${esc(APP_VER)} · revisione ${APP_REL}</p><div class="row"><button class="btn" data-a="impGuida">Guida</button></div>`);
+  return ''}
+function vImpost(){const wide=window.innerWidth>=760,sec=S.impSec||(wide?'pr':null);
+  const back=`<button class="btn ghost" data-a="impBack" aria-label="Indietro" style="font-size:22px;padding:4px 8px">←</button>`;
+  if(!wide&&sec){const t=(IMPSEC.find(x=>x[0]===sec)||[])[1]||'';
+    return `<div class="top" style="align-items:center;margin-bottom:4px">${back}<h1 style="margin:0">${t}</h1></div><p class="muted small" style="margin:0 0 12px">Impostazioni</p>${impBody(sec)}`}
+  const top=`<div class="top" style="align-items:center">${back}<h1 style="margin:0">Impostazioni</h1></div>`;
+  if(!wide)return top+`<section class="card" style="padding:0">${IMPSEC.map(([id,t],i)=>`<button class="btn ghost" data-a="impSec" data-s="${id}" style="display:flex;width:100%;justify-content:space-between;padding:15px 14px;border-radius:0;${i?'border-top:1px solid var(--line);':''}font-weight:500"><span>${t}</span><span class="muted">›</span></button>`).join('')}</section>`;
+  return top+`<div style="display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start"><nav aria-label="Sezioni delle impostazioni">${IMPSEC.map(([id,t])=>`<button class="btn ghost" data-a="impSec" data-s="${id}" aria-current="${id===sec?'page':'false'}" style="display:block;width:100%;text-align:left;padding:11px 12px;margin:0 0 2px;${id===sec?'background:var(--surface);border:1px solid var(--line);font-weight:600':''}">${t}</button>`).join('')}</nav><div><h2 style="margin:0 0 12px;font-size:21px">${(IMPSEC.find(x=>x[0]===sec)||[])[1]}</h2>${impBody(sec)}</div></div>`}
+Object.assign(A,{
+  impOpen(){S.impPrev=S.tab;S.impSec=null;S.tab='impost';render();window.scrollTo(0,0)},
+  impSec(el){S.impSec=el.dataset.s;render();window.scrollTo(0,0)},
+  impBack(){if(window.innerWidth<760&&S.impSec){S.impSec=null}else{S.tab=S.impPrev&&S.impPrev!=='impost'?S.impPrev:'diario';S.impSec=null}render();window.scrollTo(0,0)},
+  unSet(el){const k=el.dataset.k,v=el.dataset.v;const U={...(S.cfg.unita||{})};U[k]=k==='wk'?+v:v;S.cfg.unita=U;saveCfg();render()},
+  impCdDef(){const c=cdCfg();c.p=CD_DEF.slice();saveCfg();render()},
+  impGuida(){S.tab='guida';S.impSec=null;render();window.scrollTo(0,0)},
 });
 
 const canSave=()=>!!S.downloads||STANDALONE;
@@ -6471,6 +6583,7 @@ function onField(el,isChange){
   if(kind==='bt'){const d=S.draft,t=timersMap()[v];if(!d||!t)return;const idx=d.gV?grpOf(d,+a):[+a];tmEmbed(d,idx,t,t.tt&&ttFits(t.mode,t.tt,idx.length)?t.tt:null);scheduleSave();render();return}
   if(kind==='bp'){const d=S.draft,P=v&&S.protos.get(v);if(!d||!P)return;(d.gV?grpOf(d,+a):[+a]).forEach(j=>applyKeep(d.ex[j],P));S.pf=null;S.tc.rec.links=null;S.tc.emom.link=null;S.tc.edt.link=null;S.tc.circ.links=null;scheduleSave();render();return}
   if(kind==='pq'){S.pq=v;const l=$('#pList');if(l)l.innerHTML=vProtoList();return}
+  if(kind==='cdi'){const c=cdCfg(),n=Math.round(num(v)||0);if(n>0&&n<=3600){c.p[+a]=n;saveCfg()}return}
   if(kind==='cd'){const c=cdCfg(),n=Math.round(num(v)||0);if(n>0&&n<=3600){c.p[+a]=n;saveCfg();if(!CD.run&&CD.rem==null)cdPaint()}return}
   if(kind==='br'){const r=S.cfg.bioRem={per:'1m',...(S.cfg.bioRem||{})};if(a==='on')r.on=!!v;else r[a]=v;delete r.snooze;S.bioDone=true;saveCfg();render();return}
   if(kind==='new'){S.newDate=v||todayIso();return}
