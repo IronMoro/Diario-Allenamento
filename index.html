@@ -106,6 +106,23 @@ input[type=number]{font-family:var(--f-num);font-size:19px;font-weight:600}
 .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--line)}
 @media (min-width:600px){.metrics{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .metrics div{display:flex;flex-direction:column}
+.rpeg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.rpeg button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:58px;padding:6px 2px;border:2px solid transparent;border-radius:10px;color:#fff;font:inherit;cursor:pointer}
+.rpeg button b{font-family:var(--f-num);font-size:22px;line-height:1.1}
+.rpeg button small{font-size:10px;line-height:1.15;text-align:center;opacity:.95}
+.rpeg button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset;transform:scale(1.04)}
+.fatg{grid-template-columns:repeat(5,minmax(0,1fr));margin:4px 0 2px}
+.fatg button{min-height:40px;justify-content:center;padding:4px 2px}
+.fatg button b{font-family:inherit;font-size:13px;font-weight:600}
+.dolrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0}
+.dolrow .seg{flex:1 1 150px;max-width:260px}
+.dolrow .seg button{flex:1;padding:6px 8px}
+.dolz{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.dolz button{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.dolz button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.prbox{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#F59E0B 14%,transparent)}
+.prbox ul{margin:4px 0 0;padding-left:18px}
+.rpeg button.prop{outline:2px dashed var(--ink);outline-offset:1px}
 .metrics span{font-size:12px;color:var(--muted)}
 .metrics b{font-family:var(--f-num);font-size:20px;font-weight:600}
 .card-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -1015,7 +1032,7 @@ function vWarn(m,what){
     ${m==='edt'||m==='amrap'?`<label class="f" style="max-width:260px;margin-top:8px">Avvisi durante il tempo<select data-f="tc:${m}.frac">${[['none','Nessuno'],['half','A metà'],['thirds','A 1/3 e 2/3'],['quarters','A 1/4, metà e 3/4']].map(([k,l])=>`<option value="${k}" ${c.frac===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="f" style="max-width:260px;margin-top:8px">Avvisa quando mancano (minuti)<input type="text" inputmode="decimal" placeholder="es. 5, 1" value="${esc(c.minsLeft)}" data-f="tc:${m}.minsLeft"></label>`
     :`<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" ${c.half?'checked':''} data-f="tc:${m}.half" style="width:22px;height:22px"> ${({lad:'Avviso a metà del recupero',emom:'Avviso a metà di ogni intervallo',rec:'Avviso a metà del recupero',circ:'Avviso a metà di ogni pausa',tst:'Avviso a metà di ogni blocco',amrap:'Avviso a metà del tempo',rt:'Avviso a metà del recupero'}[m]||'Avviso a metà')}</label>`}</div>
-  ${vSound()}`;
+  ${vSoundLink()}`;
 }
 const STILI=[['bip','Bip'],['campanello','Campanello'],['fischietto','Fischietto'],['legno','Legno'],['gong','Gong'],['digitale','Digitale'],['marimba','Marimba'],['ring','Campana del ring'],['arcade','Arcade'],['tamburo','Tamburo'],['censura','Bip censura'],['vcamp','Vecchio campanello'],['citofono','Citofono'],['cicalino','Cicalino elettronico'],['voce','Voce']].sort((a,b)=>a[1].localeCompare(b[1],'it'));
 function vSound(){
@@ -1099,7 +1116,7 @@ function vDiario(){
   ${S.progs.filter(p=>p.id!==d.id).length?`<p class="small" style="margin:-8px 0 12px"><button class="btn ghost" data-a="progList" style="min-height:0;padding:2px 0">Sedute programmate (${S.progs.filter(p=>p.id!==d.id).length}) ▸</button></p>`:''}
   <label class="f" style="margin:-6px 0 12px">Nome della seduta (facoltativo)<input type="text" value="${esc(d.nome||'')}" data-f="d:nome" maxlength="50" placeholder="es. Spinta pesante"></label>${d.prog&&!d.ex.some(e=>(e.s||[]).some(x=>x[1]))?'<p class="muted small" style="margin:-6px 0 12px">Seduta programmata: diventa una seduta dello storico quando segni la prima serie.</p>':''}
   <p class="sess-meta" id="sessMeta">${ggOf(d.d)}, settimana ${weekOf(d.d)}</p>${d.tempi?`<p class="muted small" style="margin:-10px 0 16px">Tempi: ${tempiTxt(d.tempi)}</p>`:''}
-  ${vStruct(d)}
+  ${dolWarn(d)}${vStruct(d)}
   ${d.ex.some(e=>!e.fin)?d.ex.map((e,i)=>e.fin||(isStrEx(e)&&!(d.gV&&e.g))?'':vCard(e,i)).join(''):`<p class="empty">Aggiungi il primo esercizio: se l’hai già fatto in passato riprendo carico e piano dall’ultima volta.</p>`}
   <div class="add">
     <input type="text" id="addName" list="names" placeholder="Aggiungi un esercizio" aria-label="Nome esercizio da aggiungere">
@@ -1107,6 +1124,7 @@ function vDiario(){
   </div>
   ${vFin(d)}${vStrCard(d)}
   <section class="card" id="sessSum">${vSessSum(d,true)}</section>
+  ${vDolori(d)}
   <label class="f">Note sulla seduta<textarea data-f="d:note" rows="2">${esc(d.note)}</textarea></label>
   ${vEstBox(d)}${sesActive()?`<p class="sesrun">⏱ Cronometro della seduta in corso: <b class="sClock">${fmtDur(Date.now()-SES.start)}</b>. «Chiudi seduta» lo ferma e salva i tempi.</p>`:''}<div class="row" style="margin-top:18px">
     <button class="btn primary" data-a="closeDraft">Chiudi seduta</button>
@@ -1223,7 +1241,7 @@ function vCardOld(e,i){
   const pctShow=pctShowOf(e),pAuto=!e.pctMan&&!!maxFor(e.n,S.draft.d),finMax=!!(e.fin&&S.draft.fin&&S.draft.fin.mode==='max');
   return `<section class="card" id="card-${i}">
   <div class="card-h">${gBadge(i)}${exIcon(e.n,38)}<input type="text" value="${esc(e.n)}" data-f="e:${i}:n" list="names" aria-label="Esercizio"></div>
-  ${e._why?`<p class="sugg">${esc(e._why)}</p>`:''}${e._alt&&!(e.s||[]).some(x=>x[1])?`<div class="row" style="margin:-4px 0 10px"><button class="btn${e._altOn?'':' primary'}" data-a="altGo" data-i="${i}">${e._altOn?'Torna allo stesso piano':'Incrementa: '+esc(e._alt.inc.why.replace(/^tutte completate: /,''))}</button></div>`:''}
+  ${e._why?`<p class="sugg">${esc(e._why)}</p>`:''}${vKgSug(e,i)}${e._alt&&!(e.s||[]).some(x=>x[1])?`<div class="row" style="margin:-4px 0 10px"><button class="btn${e._altOn?'':' primary'}" data-a="altGo" data-i="${i}">${e._altOn?'Torna allo stesso piano':'Incrementa: '+esc(e._alt.inc.why.replace(/^tutte completate: /,''))}</button></div>`:''}
   <div class="grid">
     ${finMax?'':`${inGrp(S.draft,i)?vGrpProto(e,i):`<label class="f wide">Protocollo<select data-f="e:${i}:pid"><option value="">Nessuno (testo libero)</option>${protoOpts(e,i)}</select></label>`}${e.fin?'':vGrpSel(e,i)}${!inGrp(S.draft,i)&&!e.fin&&e.pid&&S.protos.get(e.pid)&&sessBlocks(S.draft).filter(b=>b.idx.length===1&&b.idx[0]!==i).length?`<div class="f wide" style="align-self:end"><button class="btn" data-a="pidAll" data-i="${i}">Usa questo protocollo anche per…</button></div>`:''}`}
     ${finMax||inGrp(S.draft,i)||(e.pid&&S.protos.get(e.pid)&&!S.protos.get(e.pid).deleted)?'':`<label class="f wide">Testo del protocollo<input type="text" value="${esc(e.p)}" data-f="e:${i}:p"></label>`}
@@ -1242,8 +1260,8 @@ function vCardOld(e,i){
   ${!e.fin&&isCl(e.n)?`<p class="muted small" id="clh-${i}" style="margin:6px 0 0">${clHintTxt(e)}</p>`:''}
   <div class="sets" id="sets-${i}">${vChips(e,i)}</div>
   ${i===0&&!isEdtE(e)?`<p class="hint">Tocca una serie per segnarla completata; toccala di nuovo per cambiare esito o ripetizioni.</p>`:''}
+  ${vFatica(e,i)}
   <div class="two">
-    <label class="f">Fatica<select data-f="e:${i}:f"><option value=""></option>${FATICA.map(f=>`<option ${f===e.f?'selected':''}>${f}</option>`).join('')}</select></label>
     <label class="f">Stato<select data-f="e:${i}:st">${['Eseguito','Non eseguito'].map(s=>`<option ${s===e.st?'selected':''}>${s}</option>`).join('')}</select></label>
   </div>
   <label class="f">Note<textarea rows="1" data-f="e:${i}:note">${esc(e.note)}</textarea></label>
@@ -1277,10 +1295,12 @@ function vMetrics(e){
    +c('Densità',fmtN(m.dens,2))+c('PowerIndex',fmtN(m.pi,1))+c('Serie fallite',m.fails??'–')+c('RPE',m.rpe!=null?fmtN(m.rpe,1):'–');
 }
 function refreshCard(i){
+  try{const e0=S.draft&&S.draft.ex[i];if(e0)fAutoSync(e0)}catch(x){}
   const sm=$('#sessSum');if(sm&&S.draft)sm.innerHTML=vSessSum(S.draft,true);
   const e=S.draft.ex[i];if(!e)return;
   const s=$('#sets-'+i);if(s)s.innerHTML=vChips(e,i);
   const m=$('#m-'+i);if(m)m.innerHTML=vMetrics(e);
+  const fb=$('#fat-'+i);if(fb)fb.outerHTML=vFatica(e,i);
 }
 
 /* ----- protocolli ----- */
@@ -1644,7 +1664,7 @@ function vGuida(){
   ${sec('Allenarsi con il timer',`<ul>
     <li>Sulla scheda di ogni esercizio c’è il pulsante del timer (es. «Set&amp;Pause 90″»): apre il timer già impostato. Controlla e tocca <b>Avvia</b>.</li>
     <li>Parte un conto alla rovescia di preparazione, poi la serie: quando hai finito tocca <b>«Fine serie»</b> e parte il recupero.</li>
-    <li><b>Massime ripetizioni</b>: l’esito proposto è «A fatica», cioè il massimo con la tecnica corretta, al massimo una ripetizione in riserva. L’esito automatico segue le regole di sempre (1–2 serie a fatica = Difficile, 3 o più = Dura, una fallita = Fallita).</li>
+    <li><b>Massime ripetizioni</b>: l’esito proposto è «A fatica», cioè il massimo con la tecnica corretta, al massimo una ripetizione in riserva. La fatica automatica dell’esercizio è sempre <b>Difficile</b>, che qui vuol dire cedimento tecnico: un’altra ripetizione non sarebbe possibile senza «sporcare» la tecnica. Puoi sempre cambiarla con i pulsanti.</li>
     <li>Durante il recupero segni la serie appena fatta: − / + per le ripetizioni e <b>Completata / A fatica / Fallita</b>. L’esito in vigore è sempre evidenziato (con ✓): all’inizio «Completata»; se segni «A fatica» resta selezionato anche nelle serie e nei giri dopo finché non lo cambi. Con meno ripetizioni del previsto la serie diventa «Fallita»; le ripetizioni cambiate valgono anche per le serie dopo. Se non tocchi niente vale l’esito evidenziato.</li>
     <li>Alla fine le serie e il tempo sono già nella seduta: «Torna alla seduta».</li>
     <li><b>«Avvia la seduta»</b> (il pulsante grande in cima alla seduta) mette in fila tutti gli esercizi con i loro timer, con pause tra un blocco e l’altro e, se li attivi, riscaldamento e defaticamento.</li>
@@ -1756,7 +1776,7 @@ function vGuida(){
     <li><b>EMOM MAX</b>: al posto del numero di giri scegli «MAX»: vai avanti finché tocchi «Basta» e alla fine vedi quanti giri completi hai fatto. Scegli se, quando non fai le ripetizioni previste («Serie fallita»), ti fermi o continui.</li>
     <li><b>Ripetizioni e fatica che si ripetono</b>: se durante la seduta cambi le ripetizioni di una serie, la segni «a fatica» oppure «fallita» (che toglie una ripetizione), le serie successive dello stesso esercizio partono già con quel numero e quell’esito, finché non cambi di nuovo (nelle ladder si ripete solo «a fatica»). Vale anche in AMRAP ed EDT: ogni esercizio riparte dalle ripetizioni dell’ultima volta.</li>
     <li><b>Ladder sfida</b> (in salita o su e giù): da soli o in gruppo (fino a 8, a turno). Dopo ogni serie «Fatta» o «Fallita»; le ripetizioni possono salire fino a MAX, senza cima. In su e giù chi fallisce in salita comincia a scendere. Vince chi completa più serie. In su e giù il passo in discesa può essere diverso da quello in salita. In gruppo scegli il <b>recupero</b>: «Il tempo degli altri» (appena uno finisce tocca al successivo) oppure «Turni a tempo fisso» (es. 30″ a testa: chi non chiude la serie in tempo la fallisce, e il turno dopo parte allo scadere, così il recupero è sempre uguale).</li>
-    <li><b>Carico e calorie</b>: nel riepilogo di ogni seduta fatta trovi durata, calorie (stima), fatica da 1 a 10 e <b>carico della seduta</b> = fatica × minuti (metodo sRPE). La fatica te la propongo dagli esiti e dalla fatica degli esercizi: confermala o cambiala con «Quanto è stata dura la seduta?». Le calorie: dall’orologio se le hai; altrimenti dalla frequenza cardiaca media (con peso, età e sesso); altrimenti una stima con i MET del protocollo (serie e recupero ≈ 5, EMOM ≈ 6, EDT/AMRAP ≈ 7, circuito ≈ 8, corsa in base alla velocità), con un margine di ±20–30%. Per gli esercizi con %1RM c’è l’<b>INOL</b> (ripetizioni ÷ (100 − %1RM), per serie): sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante; nella pagina dell’esercizio c’è «INOL: quanto è stressante» con due grafici: per seduta (fasce colorate) e a settimana, cioè la somma delle sedute anche in WO diversi (sotto 2 leggera, 2–3 buona, 3–4 dura, oltre 4 difficile da reggere a lungo); tocca un punto per data, WO, ripetizioni e %1RM. Nella guida dei programmi, al passo 3, vedi anche l’INOL settimanale previsto per esercizio. L’INOL si calcola solo per gli esercizi che hanno un massimale (default, test o massimale scritto a mano) o una %1RM che hai scritto tu nella seduta: una %1RM rimasta da sedute vecchie, senza un massimale di riferimento, non conta. In Storico, in alto, «Carico degli ultimi 7 giorni»: le ultime 8 settimane, il rapporto tra gli ultimi 7 giorni e la media delle 4 settimane (0,8–1,3 bene, oltre 1,5 aumento troppo rapido), monotonia e strain.</li>
+    <li><b>Carico e calorie</b>: nel riepilogo di ogni seduta fatta trovi durata, calorie (stima), fatica da 1 a 10 e <b>carico della seduta</b> = fatica × minuti (metodo sRPE). La fatica te la propongo dagli esiti e dalla fatica degli esercizi: confermala o cambiala con «Quanto è stata dura la seduta?». Le calorie: dall’orologio se le hai; altrimenti dalla frequenza cardiaca media (con peso, età e sesso); altrimenti una stima con i MET del protocollo (serie e recupero ≈ 5, EMOM ≈ 6, EDT/AMRAP ≈ 7, circuito ≈ 8, corsa in base alla velocità), con un margine di ±20–30%. Per gli esercizi con %1RM c’è l’<b>INOL</b> (ripetizioni ÷ (100 − %1RM), per serie): sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante; nella pagina dell’esercizio c’è «INOL: quanto è stressante» con due grafici: per seduta (fasce colorate) e a settimana, cioè la somma delle sedute anche in WO diversi (sotto 2 leggera, 2–3 buona, 3–4 dura, oltre 4 difficile da reggere a lungo); tocca un punto per data, WO, ripetizioni e %1RM. Nella guida dei programmi, al passo 3, vedi anche l’INOL settimanale previsto per esercizio. L’INOL si calcola solo per gli esercizi che hanno un massimale (default, test o massimale scritto a mano) o una %1RM che hai scritto tu nella seduta: una %1RM rimasta da sedute vecchie, senza un massimale di riferimento, non conta. In Storico, in alto, «Carico degli ultimi 7 giorni»: le ultime 8 settimane (tocca una barra per vedere i dettagli di quella settimana), il rapporto tra gli ultimi 7 giorni e la media delle 4 settimane (0,8–1,3 bene, oltre 1,5 aumento troppo rapido), uniformità e affaticamento; «Come leggere questi numeri» li spiega uno per uno.</li>
     <li><b>Dati dall’orologio</b> (Suunto, Garmin, Polar…): nel riepilogo della seduta apri «Dati dall’orologio». Dall’app Suunto: apri l’allenamento › ⋯ › esporta <b>FIT</b> (per gli allenamenti senza GPS è l’unico formato) e importalo con «Importa file FIT»: leggo durata, calorie, FC media e massima, tempo nelle 5 zone e calcolo il TRIMP. Puoi anche scrivere i valori a mano. Con FC a riposo e massima nel Profilo zone e TRIMP sono più precisi. Se avvii l’orologio nello spogliatoio, nessun problema: calorie, FC, zone e TRIMP della seduta contano solo il tempo della seduta (dall’orario del timer; per le sedute vecchie puoi scrivere tu l’ora di inizio), mentre la registrazione intera resta visibile a parte.</li>
     <li><b>Dal timer al volo a un WO</b>: se hai usato «Solo timer» (dalla scheda Timer), alla fine accanto a «Ripeti» trovi «Crea un WO da questo timer». Scegli lettera e nome: la seduta di oggi viene registrata con le serie fatte, gli esercizi fatti insieme diventano un gruppo, il protocollo è ricavato dal timer (o riusato se ne hai già uno uguale) e la seduta tiene una copia del timer, già collegata. La volta dopo apri il WO dall’elenco, con progressione e timer pronti.</li>
     <li><b>Componi il programma con la guida</b>: in Sedute › Programmi tocca «Componi con la guida». In 4 passi: <b>1</b> la tua settimana (quante volte, i giorni fissi se ne hai, il tempo per seduta e i giorni con poco tempo: da qui l’app capisce se il programma è a giorni fissi, in sequenza o ibrido); <b>2</b> un WO per ogni giorno, con esercizi e durata stimata (e l’avviso se dura più del tempo che hai; se ti manca un WO lo componi con la guida e torni qui); <b>3</b> il controllo della settimana: calendario con i minuti, esercizi in due giorni di fila, serie a settimana per esercizio, esercizi presenti in più WO (qui puoi scegliere se la loro progressione è separata o unica); <b>4</b> nome e «Attivalo subito». «+ Nuovo programma» resta per fare in fretta.</li>
@@ -2211,7 +2231,7 @@ function vProfilo(){const pr=S.cfg.profilo||{},eta=etaAl(pr.nascita,todayIso());
 function vMisure(){
   if(!S.mf)S.mf=newMf();const f=S.mf,list=misList(),nasc=(S.cfg.profilo||{}).nascita;
   const delta=(m,i,k)=>{const prev=list.slice(i+1).find(x=>num(x.vals&&x.vals[k])>0),a=num(m.vals&&m.vals[k]);if(!(a>0)||!prev)return '';const d=a-num(prev.vals[k]);if(!d)return '';return ` <span class="muted small">${d>0?'+':'−'}${fmtN(Math.abs(d),d%1?1:0)}</span>`};
-  return `${vBioRem()}<section class="card"><h3 style="margin-bottom:10px">${f.editId?'Modifica misurazione':'Nuova misurazione'}</h3>
+  return `<section class="card"><h3 style="margin-bottom:10px">${f.editId?'Modifica misurazione':'Nuova misurazione'}</h3>
     <label class="f" style="max-width:200px;margin-bottom:10px">Data<input type="date" value="${f.d}" data-f="mf:d"></label>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${MIS.map(([k,l,u])=>`<label class="f">${l} (${u})<input type="number" inputmode="decimal" step="any" value="${esc(f.vals[k]??'')}" data-f="mf:v.${k}"></label>`).join('')}</div>
     <label class="f" style="margin-top:8px">Note<input type="text" value="${esc(f.note)}" data-f="mf:note"></label>
@@ -2228,7 +2248,7 @@ function vMassimaliU(){
   const sub=`<div class="seg" role="group" aria-label="Sezione" style="max-width:520px">
     <button data-a="testSub" data-v="test" aria-pressed="${S.testSub!=='misure'}">Test e massimali</button>
     <button data-a="testSub" data-v="misure" aria-pressed="${S.testSub==='misure'}">Dati biometrici</button></div>`;
-  if(S.testSub==='misure')return `<div class="top"><h1>Test</h1></div>${banner()}${sub}${vProfili()}${vProfilo()}${vMisure()}`;
+  if(S.testSub==='misure')return `<div class="top"><h1>Test</h1></div>${banner()}${sub}${impLink('pr','Profilo, profili e promemoria sono nelle Impostazioni.')}${vMisure()}`;
   const all=[...S.tests.values()].filter(t=>!t.deleted);
   const tests=all.filter(t=>t.tipo!=='default').sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0),defs=all.filter(t=>t.tipo==='default').sort((a,b)=>a.n.localeCompare(b.n,'it'));
   return `<div class="top"><h1>Test</h1></div>${banner()}${sub}
@@ -2246,12 +2266,10 @@ function vMassimaliU(){
 function vStorico(){
   const ex=S.storEx;
   let h=`<div class="top"><h1>Storico</h1></div>${banner()}
-  ${vLoadWeek()}<div class="row" style="margin-bottom:16px">
+  ${vLoadWeek()}${vMonth()}<div class="row" style="margin-bottom:16px">
     ${vStFind()}<p class="muted small" style="flex-basis:100%;margin:0">P = ha sedute programmate · A = archiviato · tra parentesi le volte eseguite${S.storWo?' (esercizi: nel WO scelto)':''}</p>
   </div>
-  <div class="row" style="margin:-6px 0 16px">${canSave()?`<button class="btn" data-a="exportCsv">Esporta CSV (Excel)</button><button class="btn" data-a="exportBak">Esporta backup completo</button>`:''}<button class="btn" data-a="importBtn">Importa backup</button>${S.mode==='local'?'<button class="btn" data-a="dgShow">Registro dati</button>':''}</div>
-  <p class="muted small" style="margin:-8px 0 14px">Il <b>backup completo</b> salva tutto: sedute, WO, esercizi (monolaterali, icone, progressione), protocolli, timer registrati e impostazioni dei timer, test e massimali, dati biometrici, profilo e promemoria. Con «Importa backup» lo carichi su un altro dispositivo. Il CSV è solo il diario, da aprire con Excel.</p>`;
-  h+=`<p class="muted small" style="margin:-8px 0 14px">GYMER, versione ${APP_VER}. ${S.mode==='db'?'Dati salvati nel tuo account Claude':'Dati salvati su questo dispositivo'}: ${S.hist.length} sedute${S.prof.list.length>1?`, profilo «${esc(profName(PID))}»`:''}${S.mode==='local'?(S.persist===true?'; memoria protetta: il browser non la cancella da solo.':S.persist===false?'; memoria non protetta: esporta un backup ogni tanto (installare l’app aiuta a proteggerla).':''):''}</p>`;
+  <div class="row" style="margin:-6px 0 16px"><button class="btn" data-a="impGo2" data-s="dt">Backup e dati</button>${bakAgoTxt()?`<span class="muted small" style="align-self:center">Ultimo backup: ${bakAgoTxt()}</span>`:''}</div>`;
   if(!S.hist.length)return h+`<p class="empty">${S.mode==='loading'?'Carico lo storico…':'Nessuna seduta salvata. Le sedute che registri nella scheda Sedute compaiono qui.'}</p>`;
   if(ex){if(!S.storWo)return h+vExHistory(ex);const H0=S.hist;S.hist=H0.filter(x=>stWoOf(x)===S.storWo);try{return h+vExHistory(ex)}finally{S.hist=H0}}
   const weeks=new Map();
@@ -2279,7 +2297,7 @@ function vSess(s){
     <p class="muted">${sessSumTxt(s,!!s.updated)}</p>
     ${s.tempi?`<p class="muted">Tempi: ${tempiTxt(s.tempi)}</p>`:num(s.durMan)>0?`<p class="muted">Durata ${s.durMan}′ (scritta da te; i tempi degli esercizi senza timer sono ripartiti in proporzione, «≈»)</p>`:s.tempiEst?`<p class="muted">Durata stimata ≈ ${Math.max(1,Math.round(s.tempiEst.tot/60))}′ (registrata senza timer: i tempi con «≈» sono stimati)</p>`:''}
     ${s.ft?`<p><b>Per tempo: ${mmssUp(s.ft.tot*1000)}</b>${s.ft.full===false?' (non finito)':''} <span class="muted small">${(s.ft.splits||[]).map(x=>`${esc(x.n)} ${mmssUp(x.sec*1000)}`).join(' · ')}</span></p>`:''}
-    ${s.note?`<p><b>Note:</b> ${esc(s.note)}</p>`:''}
+    ${dolLine(s)}${vPRSess(s)}${s.note?`<p><b>Note:</b> ${esc(s.note)}</p>`:''}
     <div class="row" style="margin-top:8px"><button class="btn" data-a="editSess" data-id="${esc(s.id)}">Modifica</button><span class="spacer"></span><button class="btn ghost danger" data-a="askDelSess" data-id="${esc(s.id)}">Elimina</button></div>
   </div>`:''}</article>`;
 }
@@ -2458,7 +2476,7 @@ function vCfgFt(){
   <div class="row" style="align-items:flex-end"><label class="f" style="max-width:200px">Preparazione (s)<input type="number" inputmode="numeric" min="0" value="${c.lead}" data-f="tc:ft.lead"></label>
   <label class="f" style="max-width:260px">Tempo limite (min, 0 = nessuno)<input type="number" inputmode="decimal" step="any" min="0" value="${esc(c.cap??0)}" data-f="tc:ft.cap"></label></div>
   ${num(c.cap)>0?`<p class="muted small" style="margin:0">Beat the clock: allo scadere dei ${num(c.cap)}′ il timer si ferma e registra quello che hai fatto.</p>`:''}
-  ${vSound()}
+  ${vSoundLink()}
   ${vSesCfg()}
   <div><button class="btn primary big" data-a="tStart">Avvia</button></div>`;
 }
@@ -3428,7 +3446,7 @@ const A={
     closeSheet();render();sheet(`<h3>Nuovo WO ${esc(wo)}</h3><p class="muted">${nome?`«${esc(nome)}» `:''}${dove==='prog'?`programmato per ${ggOf(dt).toLowerCase()} ${fmtD(dt)}: lo trovi in «Programmate»`:'lo trovi in «In corso»'}. ${link?`Anche questa seduta ora è il WO ${esc(wo)}.`:'La seduta aperta resta com’era.'}</p><div class="row" style="margin-top:12px">${open}<button class="btn${open?'':' primary'}" data-a="closeSheet">${open?'Resta su questa':'Ok'}</button></div>`)},
   svWoClose(){const d=S.draft;if(!d||!d.wo)return;woTplSave(d,d.wo);A.closeDraft({dataset:{ok:1}});sheet(`<h3>WO ${esc(d.wo)} aggiornato</h3><p class="muted">La seduta non è andata nello storico perché non hai fatto serie; le modifiche valgono le prossime volte che apri ${esc(d.wo)}.</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
   async progUpd(){const d=S.draft;if(!d)return;const done=d.ex.some(e=>(e.s||[]).some(x=>x[1]));if(!done)d.prog=true;closeSheet();await saveNow();S.draft=null;store('diario-bozza',null);S.saveMsg='';render();
-    sheet(`<h3>${done?'Seduta salvata':'Seduta programmata salvata'}</h3><p class="muted">${done?'È nello storico.':'La trovi in Nuova seduta, tra le «Sedute programmate».'}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
+    if(done)setTimeout(()=>bakRemCheck(true),400);sheet(`<h3>${done?'Seduta salvata':'Seduta programmata salvata'}</h3><p class="muted">${done?'È nello storico.':'La trovi in Nuova seduta, tra le «Sedute programmate».'}</p><div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)},
   async progNew(){try{await progNewDo()}catch(e){const err=$('#pnErr');if(err){err.textContent='Non sono riuscito a salvarla: '+(e&&e.message||'errore')+'. Riprova o esporta un backup.';err.scrollIntoView({block:'center'})}}},
 
   progList(){const L=S.progs.filter(p=>!S.draft||p.id!==S.draft.id);sheet(`<h3>Sedute programmate</h3><div class="tpl" style="margin-top:8px">${L.map(x=>`<button data-a="progOpen" data-id="${esc(x.id)}"><span class="wo">${esc(x.wo||'–')}</span><span class="what">${x.nome?`<b>${esc(x.nome)}</b>: `:''}${esc(x.ex.filter(e=>!e.fin).map(e=>e.n).join(', '))}</span><span class="when">Programmata per ${ggOf(x.d).toLowerCase()} ${fmtD(x.d)}</span></button>`).join('')}</div><p class="muted small">Aprendone una, la seduta aperta resta salvata.</p><div class="row" style="margin-top:10px"><button class="btn" data-a="closeSheet">Chiudi</button></div>`)},
@@ -3923,6 +3941,7 @@ function vMonoSec(n){const c=S.cfg.esercizi[n]||{},m=isMono(n);
 
 /* esito automatico a fine seduta */
 function autoEsito(e){if(!e||e.st==='Non eseguito')return null;const s=(e.s||[]).filter(x=>x[1]==='ok'||x[1]==='fat'||x[1]==='ko');if(!s.length)return null;
+  if(e.maxR)return {k:'Difficile',f:'Difficile',t:'massime ripetizioni, cedimento tecnico'};
   const ko=s.filter(x=>x[1]==='ko').length,fat=s.filter(x=>x[1]==='fat').length;
   if(ko)return {k:'Fallita',f:'Fallito',t:`${ko} ${ko===1?'serie fallita':'serie fallite'}`};
   if(fat>=3)return {k:'Dura',f:'Dura',t:`${fat} serie a fatica`};
@@ -3952,7 +3971,7 @@ function vCfgCd(){const c=cdCfg(),run=CD.run,paused=!run&&CD.rem!=null;
   <div class="cdbox${run?' on':''}"><div class="clock" id="cdClock" role="timer">${ckS(mmss(cdLeft()))}</div>
     <div class="row" style="justify-content:center">${run?'<button class="btn big" data-a="cdPause">Pausa</button>':`<button class="btn primary big" data-a="cdGo">${paused?'Riprendi':'Avvia'}</button>`}${run||paused?'<button class="btn big" data-a="cdStop">Azzera</button>':''}<button class="btn big" data-a="cdFsOpen">⤢ Schermo intero</button></div></div>
   <div class="cdcnt"><span class="muted small">Volte che l’hai avviato</span><div class="repadj"><button data-a="cdN" data-d="-1" aria-label="Uno in meno">−</button><output id="cdN">${num(c.n)||0}</output><button data-a="cdN" data-d="1" aria-label="Uno in più">+</button></div><button class="btn ghost" data-a="cdN0">Azzera il contatore</button></div>
-  ${vSound()}${S.cdFs?vCdFs():''}`}
+  ${vSoundLink()}${S.cdFs?vCdFs():''}`}
 
 /* promemoria dei dati biometrici */
 const BIOPER=[['1w','Settimanale',0,7],['1m','Mensile',1],['2m','Bimestrale',2],['3m','Trimestrale',3],['6m','Semestrale',6],['12m','Annuale',12]];
@@ -4153,7 +4172,7 @@ function vExpAsk(){const k=bakCounts(bakObj()),loc=S.mode==='local';
    ${loc?`<p class="small" style="margin:0 0 4px"><b>Esporta e svuota questo dispositivo</b>: per esempio se passi a un altro telefono. Prima controllo che il file sia stato salvato, poi ti chiedo conferma prima di cancellare.</p>`:''}
    <div class="row" style="margin-top:14px"><button class="btn primary" data-a="exportGo" data-c="0">Esporta</button>${loc?'<button class="btn" data-a="exportGo" data-c="1">Esporta e svuota questo dispositivo</button>':''}<button class="btn" data-a="closeSheet">Annulla</button></div>`}
 function expCheck(){if(!S.expWait||!window.AndroidBridge||!AndroidBridge.saveResult)return;let r='';try{r=AndroidBridge.saveResult()}catch(e){}if(!r)return;S.expWait=false;
-  if(r.indexOf('ok:')===0){const kb=Math.max(1,Math.round((+r.slice(3)||0)/1024));if(S.expClear){sheet(vClearAsk(`Il backup è salvato (${kb} KB).`));return}
+  if(r.indexOf('ok:')===0){bakMark();const kb=Math.max(1,Math.round((+r.slice(3)||0)/1024));if(S.expClear){sheet(vClearAsk(`Il backup è salvato (${kb} KB).`));return}
     impDone('Backup salvato',`File di ${kb} KB salvato. I dati restano anche su questo dispositivo.`);return}
   if(r==='cancel'){impDone('Backup non salvato','Hai annullato il salvataggio: non ho cancellato niente.');return}
   impDone('Backup non salvato','Il file non si è salvato: non ho cancellato niente. Riprova scegliendo un’altra cartella (per esempio Download).')}
@@ -4793,8 +4812,8 @@ function vAerCard(e,i){const d=S.draft,P=aerPid(e),pa=P&&P.tipo==='aer'?aerPv(P)
   ${table}
   <div class="aercalc" id="aerc-${i}" aria-label="Calcoli">${vAerCalc(e)}</div>${aerHint(e)}
   <div class="grid">${v==='int'?'':`<label class="f">Esito<select data-f="ae:${i}:es" id="aeres-${i}">${['','ok','fat','ko','skip'].map(k=>`<option value="${k}" ${es===k?'selected':''}>${ESITO[k]}</option>`).join('')}</select></label>`}
-    <label class="f">Fatica<select data-f="e:${i}:f"><option value=""></option>${FATICA.map(f=>`<option ${f===e.f?'selected':''}>${f}</option>`).join('')}</select></label>
     <label class="f">Stato<select data-f="e:${i}:st">${['Eseguito','Non eseguito'].map(s=>`<option ${s===e.st?'selected':''}>${s}</option>`).join('')}</select></label></div>
+  ${vFatica(e,i)}
   <label class="f">Note<textarea rows="1" data-f="e:${i}:note">${esc(e.note)}</textarea></label>
   <div class="card-a"><button class="btn" data-a="linkTimer" data-i="${i}" id="tb-${i}">${esc(timerPlan(i).label)}</button><span class="spacer"></span><button class="btn ghost danger" data-a="delEx" data-i="${i}">Rimuovi</button></div>
   </section>`}
@@ -6002,27 +6021,73 @@ function vLoadBox(d){const v=sLoad(d);if(!v)return '';const c=(l,x)=>`<div><span
   const over=d.ex.filter(e=>num(e.pct)>=1&&pctOk(e,d.d)&&!e.aV&&e.st!=='Non eseguito'&&(e.s||[]).some(x=>['ok','fat','ko'].includes(x[1])));
   const opts=[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}" ${Math.round(v.rpe||0)===n&&!v.rpeAuto?'selected':''}>${n}${n===1?' · molto facile':n===3?' · moderato':n===5?' · duro':n===7?' · molto duro':n===9?' · quasi al massimo':n===10?' · massimo':''}</option>`).join('');
   return `<div class="ldbox"><h3 style="margin:14px 0 6px">Carico e calorie</h3>
-   <div class="metrics" style="border-top:0;padding-top:0;margin-top:4px">${c('Durata',v.min?`${v.minEst?'≈ ':''}${Math.round(v.min)}′`:'–')}${c('Calorie',v.kcal!=null?`${v.kcalSrc==='orologio'?'':'≈ '}${fmtN(v.kcal)} kcal`:'–')}${c('Fatica (1–10)',v.rpe!=null?fmtN(v.rpe,1).replace(/,0$/,''):'–')}${c('Carico della seduta',v.load!=null?fmtN(v.load):'–')}${v.trimp!=null?c('TRIMP',fmtN(v.trimp)):''}${d.hr&&num(d.hr.avg)?c('FC media',fmtN(num(d.hr.avg))):''}</div>
-   <label class="f" style="max-width:340px;margin-top:6px">Quanto è stata dura la seduta?<select data-f="srpe:v"><option value="">${v.rpeAuto&&v.rpe!=null?`Proposta: ${fmtN(v.rpe,1).replace(/,0$/,'')} (dagli esiti)`:'–'}</option>${opts}</select></label>
+   <div class="metrics" style="border-top:0;padding-top:0;margin-top:4px">${c('Durata',v.min?`${v.minEst?'≈ ':''}${Math.round(v.min)}′`:'–')}${c('Calorie',v.kcal!=null?`${v.kcalSrc==='orologio'?'':'≈ '}${fmtN(v.kcal)} kcal`:'–')}${c(v.rpeAuto?'Fatica (proposta)':'Fatica (1–10)',v.rpe!=null?(v.rpeAuto?'≈ ':'')+fmtN(v.rpe,1).replace(/,0$/,''):'–')}${c('Carico della seduta',v.load!=null?fmtN(v.load):'–')}${v.trimp!=null?c('TRIMP',fmtN(v.trimp)):''}${d.hr&&num(d.hr.avg)?c('FC media',fmtN(num(d.hr.avg))):''}</div>
+   <p class="small" style="margin:10px 0 0"><b>Quanto è stata dura la seduta?</b> ${v.rpeAuto?(v.rpe!=null?`<span class="muted">Ora vale la proposta dagli esiti (${fmtN(v.rpe,1).replace(/,0$/,'')}): tocca un numero per confermarla o cambiarla.</span>`:''):`<button class="btn ghost" data-a="rpeSet" data-n="0" style="min-height:0;padding:2px 4px">Usa la proposta</button>`}</p>${rpeChips(v.rpeAuto?null:Math.round(v.rpe),v.rpeAuto&&v.rpe!=null?Math.round(v.rpe):Math.round(rpeProp(d)||0)||null,'rpeSet','')}
    <p class="muted small" style="margin:4px 0 0">Carico = fatica × minuti (metodo sRPE). Calorie: ${v.kcal==null?(v.P.kg?'servono i minuti':'registra il peso in Test › Dati biometrici'):v.kcalSrc==='orologio'?'dall’orologio':v.kcalSrc==='frequenza cardiaca'?'dalla frequenza cardiaca media, peso, età e sesso':`stima con i MET del protocollo (≈ ${fmtN(v.met,1)}), peso ${fmtN(v.P.kg,1).replace(/,0$/,'')} kg e durata${v.minEst?' stimata':''}: ±20–30%`}.</p>
    ${rows.length?`<div style="overflow-x:auto;margin-top:8px"><table class="tbl"><thead><tr><th>Esercizio</th><th>Tonnellaggio</th><th>INOL</th><th></th></tr></thead><tbody>${rows.map(({e,i,m})=>`<tr><td style="font-family:var(--f-text);font-size:15px">${exIcon(e.n,20)} ${esc(e.n)}</td><td>${fmtN(m.ton)}</td><td>${fmtN(i,2)}</td><td class="small">${inolF(i)}</td></tr>`).join('')}</tbody></table></div>
    <p class="muted small" style="margin:4px 0 0">INOL = ripetizioni ÷ (100 − %1RM), per serie: sotto 0,4 leggero, 0,4–1 giusto, 1–2 pesante, oltre 2 molto pesante.</p>`:''}
    ${over.length?`<p class="warnx small" style="margin:6px 0 0">${over.map(e=>esc(e.n)).join(', ')}: il carico è al ${over.map(e=>pctTxt(num(e.pct))).join('/')}% del massimale, quindi l’INOL non si può calcolare. Probabilmente il massimale è vecchio: aggiornalo in Massimali (un test o un massimale nuovo).</p>`:''}
    ${vHrBox(d)}</div>`}
 /* settimana */
-function ldDays(to,n){const out=new Map();const from=isoMinus(to,n-1);for(const s of S.hist){if(s.d>to)continue;if(s.d<from)break;const v=sLoad(s);if(!v)continue;const o=out.get(s.d)||{load:0,kcal:0,n:0};o.load+=v.load||0;o.kcal+=v.kcal||0;o.n++;out.set(s.d,o)}return out}
-function ldWeek(){const to=todayIso(),D=ldDays(to,56),day=k=>D.get(isoMinus(to,k))||{load:0,kcal:0,n:0};
+function ldDays(to,n){const out=new Map();const from=isoMinus(to,n-1);for(const s of S.hist){if(s.d>to)continue;if(s.d<from)break;const v=sLoad(s);if(!v)continue;const o=out.get(s.d)||{load:0,kcal:0,n:0};o.load+=v.load||0;o.kcal+=v.kcal||0;o.n++;if(v.minEst)o.e=(o.e||0)+1;out.set(s.d,o)}return out}
+function ldStat(D,end){const day=k=>D.get(isoMinus(end,k))||{load:0,kcal:0,n:0};
   const a=[...Array(7)].map((_,k)=>day(k).load),ac=a.reduce((x,y)=>x+y,0),ch=[...Array(28)].map((_,k)=>day(k).load).reduce((x,y)=>x+y,0)/4;
   const mean=ac/7,sd=Math.sqrt(a.reduce((x,y)=>x+(y-mean)**2,0)/7),mono=sd>0?mean/sd:null;
+  return {ac,ch,acwr:ch>0?ac/ch:null,mono,strain:mono!=null?ac*mono:null,kc7:[...Array(7)].map((_,k)=>day(k).kcal).reduce((x,y)=>x+y,0),n7:[...Array(7)].map((_,k)=>day(k).n).reduce((x,y)=>x+y,0),e7:[...Array(7)].map((_,k)=>day(k).e||0).reduce((x,y)=>x+y,0)}}
+function ldWeek(){const to=todayIso(),D=ldDays(to,7*36+28);const L=ldStat(D,to);
   const W=[];const m0=mondayOf(to);for(let w=7;w>=0;w--){const mo=isoMinus(m0,w*7);let load=0,kcal=0,n=0;for(let k=0;k<7;k++){const iso=isoPlus(mo,k);if(iso>to)break;const o=D.get(iso);if(o){load+=o.load;kcal+=o.kcal;n+=o.n}}W.push({mo,load,kcal,n})}
-  return {ac,ch,acwr:ch>0?ac/ch:null,mono,strain:mono!=null?ac*mono:null,kc7:[...Array(7)].map((_,k)=>day(k).kcal).reduce((x,y)=>x+y,0),n7:[...Array(7)].map((_,k)=>day(k).n).reduce((x,y)=>x+y,0),W}}
+  return {...L,W,D,to}}
 function acwrZ(r){return r==null?['','Servono almeno 2 settimane di sedute']:r<0.8?['#0284C7','Sotto il solito: stai scaricando']:r<=1.3?['#16A34A','Zona giusta']:r<=1.5?['#F59E0B','Stai aumentando: attenzione']:['#DC2626','Aumento troppo rapido: rischio di sovraccarico']}
-function vLoadWeek(){let L;try{L=ldWeek()}catch(x){return ''}if(!L.W.some(w=>w.n))return '';const mx=Math.max(1,...L.W.map(w=>w.load)),[zc,zt]=acwrZ(L.acwr);
-  return `<details class="card ldw" style="margin-bottom:16px"><summary><b>Carico degli ultimi 7 giorni</b>: ${fmtN(L.ac)} · ${L.n7} ${L.n7===1?'seduta':'sedute'} · ≈ ${fmtN(L.kc7)} kcal${L.acwr!=null?` · <span style="color:${zc};font-weight:700">rapporto ${fmtN(L.acwr,2)}</span>`:''}</summary>
-   <div class="wkb">${L.W.map(w=>`<div title="Settimana del ${fmtD(w.mo)}: carico ${fmtN(w.load)}, ${w.n} sedute, ≈ ${fmtN(w.kcal)} kcal"><i style="height:${Math.round(w.load/mx*100)}%"></i><span>${fmtDM(w.mo)}</span></div>`).join('')}</div>
-   <div class="metrics" style="border-top:0">${`<div><span>Ultimi 7 giorni</span><b>${fmtN(L.ac)}</b></div><div><span>Media 4 settimane</span><b>${fmtN(L.ch)}</b></div><div><span>Rapporto 7g / 4 sett.</span><b style="color:${zc}">${L.acwr!=null?fmtN(L.acwr,2):'–'}</b></div><div><span>Monotonia</span><b>${L.mono!=null?fmtN(L.mono,2):'–'}</b></div><div><span>Strain</span><b>${L.strain!=null?fmtN(L.strain):'–'}</b></div><div><span>Calorie 7 giorni</span><b>≈ ${fmtN(L.kc7)}</b></div>`}</div>
+function ldCtx(D,end){const H=[];for(let k=1;k<=26;k++){const x=ldStat(D,isoMinus(end,7*k));if(x.n7&&x.e7*2<=x.n7)H.push(x)}
+  const q=(arr,p)=>{const v=arr.slice().sort((x,y)=>x-y);if(!v.length)return null;const i=(v.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return v[lo]+(v[hi]-v[lo])*(i-lo)};
+  const from=isoMinus(end,7*26+6),sl=S.hist.filter(x=>x.d>=from&&x.d<=isoMinus(end,7)).map(x=>{const v=sLoad(x);return v&&!v.minEst&&v.load}).filter(v=>v>0);
+  return {n:H.length,ld:H.map(x=>x.ac),st:H.map(x=>x.strain).filter(v=>v!=null),kc:H.map(x=>x.kc7).filter(v=>v>0),q,ses:q(sl,.5)}}
+const CTXC={ok:'#16A34A',hi:'#F59E0B',top:'#EA580C',lo:'#0284C7',mid:'#CA8A04'};
+function ctxRank(v,arr,q,words){if(v==null||arr.length<6)return null;const p25=q(arr,.25),p75=q(arr,.75),p90=q(arr,.9);
+  return v>p90?[CTXC.top,words[0]]:v>p75?[CTXC.hi,words[1]]:v<p25?[CTXC.lo,words[3]]:[CTXC.ok,words[2]]}
+function ctxBar(v,arr){if(v==null||arr.length<6)return '';const mn=Math.min(...arr,v),mx=Math.max(...arr,v),w=mx>mn?(v-mn)/(mx-mn)*100:50;
+  return `<div aria-hidden="true" style="position:relative;height:6px;border-radius:3px;background:var(--line);margin:5px 0 2px"><i style="position:absolute;left:calc(${w.toFixed(1)}% - 4px);top:-3px;width:8px;height:12px;border-radius:3px;background:var(--ink)"></i></div><div class="muted" style="display:flex;flex-direction:row;justify-content:space-between;font-size:10px"><span style="font-size:10px">${fmtN(Math.min(...arr))}</span><span style="font-size:10px">${fmtN(Math.max(...arr))}</span></div>`}
+const ctxT=c=>c?`<small style="display:block;color:${c[0]};font-weight:600;font-size:12px;line-height:1.25;margin-top:2px">${c[1]}</small>`:'';
+function vLoadWeek(){let L;try{L=ldWeek()}catch(x){return ''}if(!L.W.some(w=>w.n))return '';const mx=Math.max(1,...L.W.map(w=>w.load));
+  const sel=S.ldSel&&L.W.some((w,i)=>w.mo===S.ldSel&&i<L.W.length-1)?S.ldSel:null;
+  const end=sel?isoPlus(sel,6):L.to,X=sel?ldStat(L.D,end):L,[zc,zt]=acwrZ(X.acwr);
+  const ttl=sel?`Settimana dal ${fmtD(sel)} al ${fmtD(end)}`:'Ultimi 7 giorni';
+  const C=ldCtx(L.D,end),few=C.n<6,needT=`<small class="muted" style="display:block;font-size:12px;line-height:1.25;margin-top:2px">servono almeno 6 settimane registrate con i tempi</small>`;
+  const cLd=ctxRank(X.ac,C.ld,C.q,['tra le più pesanti','sopra il solito','nella tua norma','più leggera del solito']);
+  const cSt=ctxRank(X.strain,C.st,C.q,['tra i più alti','sopra il solito','nella tua norma','più basso del solito']);
+  const P=ldStat(L.D,isoMinus(end,28)),tr=P.ch>0&&X.ch>0?(X.ch-P.ch)/P.ch:null;
+  const cCh=tr==null?null:tr>0.25?[CTXC.top,`in crescita rapida (+${fmtN(tr*100)}%)`]:tr>0.1?[CTXC.ok,`in crescita (+${fmtN(tr*100)}%)`]:tr<-0.1?[CTXC.lo,`in calo (${fmtN(tr*100)}%): scarico`]:[CTXC.ok,'stabile'];
+  const cMo=X.mono==null?null:X.mono<1.5?[CTXC.ok,'buona alternanza']:X.mono<=2?[CTXC.mid,'poca variazione']:[CTXC.top,'giorni troppo simili'];
+  const km=C.kc.length>=4?C.kc.reduce((x,y)=>x+y,0)/C.kc.length:null,kd=km&&X.kc7?(X.kc7-km)/km:null;
+  const cKc=kd==null?null:[Math.abs(kd)<0.1?CTXC.ok:kd>0?CTXC.hi:CTXC.lo,Math.abs(kd)<0.1?'come al solito':`${kd>0?'+':''}${fmtN(kd*100)}% rispetto al solito`];
+  const prevSt=ldStat(L.D,isoMinus(end,7)).strain,p90=C.st.length>=6?C.q(C.st,.9):null,warn2=p90!=null&&X.strain!=null&&prevSt!=null&&X.strain>p90&&prevSt>p90;
+  const from=sel||isoMinus(L.to,6),ses=S.hist.filter(x=>x.d>=from&&x.d<=end).map(x=>({x,v:sLoad(x)})).filter(o=>o.v).sort((p,q)=>p.x.d<q.x.d?-1:1);
+  const bars=L.W.map((w,i)=>{const last=i===L.W.length-1,on=last?!sel:w.mo===sel;
+    return `<button data-a="ldSel" data-mo="${last?'':w.mo}" aria-pressed="${on}" aria-label="${last?'Ultimi 7 giorni':`Settimana dal ${fmtD(w.mo)}`}: carico ${fmtN(w.load)}, ${w.n} sedute" style="background:none;border:0;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;cursor:pointer${on?';outline:2px solid var(--ink);outline-offset:2px;border-radius:4px':''}"><i style="height:${Math.round(w.load/mx*100)}%;${last?'background:var(--ok)':on?'':'opacity:.55'}"></i><span${on?' style="color:var(--ink);font-weight:700"':''}>${fmtDM(w.mo)}</span></button>`}).join('');
+  const lst=ses.length?`<div class="small" style="margin:10px 0 0"><div class="muted" style="margin:0 0 4px">Sedute (${ses.length})${C.ses?` · una tua seduta tipo vale circa ${fmtN(Math.round(C.ses/10)*10)}`:''}</div>${ses.map(({x,v})=>`<button class="btn ghost" data-a="ldOpen" data-id="${esc(x.id)}" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;padding:6px 0;min-height:0;border-top:1px dashed var(--line);border-radius:0;font-weight:400"><span>${ggOf(x.d).slice(0,3)} ${fmtDM(x.d)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.wo?`<b>${esc(x.wo)}</b> `:''}${esc(x.nome||x.ex.filter(e=>!e.fin&&e.n).map(e=>e.n).slice(0,2).join(', '))}</span><span>${v.min?`${fmtN(v.min)}′`:''}${v.rpe?` · fatica ${v.rpeAuto?'≈ ':''}${fmtN(v.rpe)}`:''} · <b>${v.load!=null?fmtN(v.load):'–'}</b></span></button>`).join('')}</div>${ses.some(o=>o.v.rpe&&o.v.rpeAuto)?'<p class="muted small" style="margin:4px 0 0">≈ fatica proposta dagli esiti e non confermata: apri la seduta e tocca un numero in «Quanto è stata dura?».</p>':''}`:`<p class="muted small" style="margin:10px 0 0">Nessuna seduta in questi giorni.</p>`;
+  const help=`<details style="margin:10px 0 0"><summary class="small" style="cursor:pointer;font-weight:600">Come leggere questi numeri</summary><div class="small" style="margin:6px 0 0;display:grid;gap:8px">
+    <p style="margin:0"><b>Carico</b>: quanto ti è costata la settimana. Ogni seduta vale la fatica che hai indicato (da 1 a 10) per i minuti di durata: 40 minuti a fatica 6 fanno 240. Non esiste un valore giusto per tutti, quindi lo confronto con le tue ultime 26 settimane (solo quelle con la durata delle sedute registrata dall’app: le sedute importate dal vecchio foglio hanno durate stimate e falserebbero il confronto). La barretta va dalla tua settimana più leggera alla più pesante. «Nella tua norma» = tra il 25% e il 75% delle tue settimane; «sopra il solito» = nel quarto più alto; «tra le più pesanti» = nel 10% più alto; «più leggera del solito» = nel quarto più basso.</p>
+    <p style="margin:0"><b>Media 4 settimane</b>: il carico medio di una settimana nell’ultimo mese, il tuo «solito». Sotto vedi come cambia rispetto alle 4 settimane prima: stabile (tra −10% e +10%), in crescita (fino a +25%, è così che si progredisce), in crescita rapida (oltre +25%, attenzione), in calo (scarico).</p>
+    <p style="margin:0"><b>Rapporto</b>: carico della settimana ÷ media delle 4 settimane. Tra 0,8 e 1,3 sei nella zona giusta; sotto 0,8 stai scaricando (va bene ogni tanto, per recuperare); tra 1,3 e 1,5 stai aumentando, fai attenzione; sopra 1,5 hai aumentato troppo in fretta e cresce il rischio di sovraccarico e infortuni.</p>
+    <p style="margin:0"><b>Uniformità</b>: quanto si somigliano i carichi dei 7 giorni, contando come zero i giorni di riposo. Sotto 1,5 alterni bene giorni pesanti, leggeri e di riposo; tra 1,5 e 2 c’è poca variazione; sopra 2 i giorni sono troppo simili (per esempio tutti medio-pesanti, senza riposo vero). Si chiamava «monotonia».</p>
+    <p style="margin:0"><b>Affaticamento</b>: carico × uniformità. Sale quando lavori molto e senza variare. Lo confronto con le tue 26 settimane come il carico; se resta tra i più alti per 2 settimane di fila ti suggerisco giorni più leggeri o di riposo. Si chiamava «strain».</p>
+    <p style="margin:0"><b>Calorie</b>: stima del consumo delle sedute (se hai caricato il file dell’orologio uso le sue), confrontata con la tua settimana media.</p>
+    <p class="muted" style="margin:0">Le fasce di rapporto e uniformità vengono da studi su atleti; carico e affaticamento si confrontano con te stesso, che è il riferimento più affidabile. Sono stime per orientarti, non valori medici, e si basano sulla fatica che indichi a fine seduta: più sei costante nel darla, più i numeri sono utili.</p></div></details>`;
+  return `<details class="card ldw" style="margin-bottom:16px"${S.ldOpen?' open':''}><summary data-a="ldTog"><b>Carico degli ultimi 7 giorni</b>: ${fmtN(L.ac)} · ${L.n7} ${L.n7===1?'seduta':'sedute'} · ≈ ${fmtN(L.kc7)} kcal${L.acwr!=null?` · <span style="color:${acwrZ(L.acwr)[0]};font-weight:700">rapporto ${fmtN(L.acwr,2)}</span>`:''}</summary>
+   <div class="wkb">${bars}</div><p class="muted small" style="margin:0 0 8px;text-align:center">Tocca una settimana per vederne i dettagli</p>
+   <h4 style="margin:6px 0 4px">${ttl}</h4>
+   <div class="metrics" style="border-top:0;align-items:start"><div><span>Carico</span><b>${fmtN(X.ac)}</b>${few?needT:ctxT(cLd)}${ctxBar(X.ac,C.ld)}</div><div><span>Media 4 settimane</span><b>${fmtN(X.ch)}</b>${ctxT(cCh)}</div><div><span>Rapporto</span><b style="color:${zc}">${X.acwr!=null?fmtN(X.acwr,2):'–'}</b>${X.acwr!=null?ctxT([zc,zt.split(':')[0]]):''}</div><div><span>Uniformità</span><b>${X.mono!=null?fmtN(X.mono,2):'–'}</b>${ctxT(cMo)}</div><div><span>Affaticamento</span><b>${X.strain!=null?fmtN(X.strain):'–'}</b>${few?needT:ctxT(cSt)}${ctxBar(X.strain,C.st)}</div><div><span>Calorie</span><b>≈ ${fmtN(X.kc7)}</b>${ctxT(cKc)}</div></div>
    <p class="small" style="margin:6px 0 0"><b style="color:${zc}">${zt}</b></p>
-   <p class="muted small" style="margin:4px 0 0">Carico di una seduta = fatica (1–10) × minuti. Il rapporto confronta gli ultimi 7 giorni con la media delle ultime 4 settimane: tra 0,8 e 1,3 vai bene, sopra 1,5 hai aumentato troppo in fretta. Monotonia = media ÷ deviazione dei carichi giornalieri (sopra 2: giorni troppo uguali); strain = carico × monotonia. Sono stime per orientarti, non valori medici.</p></details>`}
+   ${warn2?`<p class="small" style="margin:6px 0 0;color:${CTXC.top};font-weight:600">Affaticamento tra i più alti per 2 settimane di fila: inserisci un giorno leggero o di riposo.</p>`:''}
+   ${lst}${help}</details>`}
+Object.assign(A,{
+  ldSel(el){const m=el.dataset.mo||null;S.ldSel=S.ldSel===m?null:m;S.ldOpen=true;render()},
+  ldTog(el,ev){if(ev)ev.preventDefault();S.ldOpen=!S.ldOpen;render()},
+  ldOpen(el){const id=el.dataset.id,s=S.hist.find(x=>x.id===id);if(!s)return;S.storEx='';S.storWo='';S.open.add(id);
+    const ks=[...new Set(S.hist.map(x=>mondayOf(x.d)))],i=ks.indexOf(mondayOf(s.d));if(i>=S.storWeeks)S.storWeeks=i+1;render();
+    setTimeout(()=>{const b=document.querySelector(`[data-a="toggleSess"][data-id="${CSS.escape(id)}"]`);if(b)b.scrollIntoView({block:'start',behavior:'smooth'})},50)},
+});
+
 /* esercizio */
 
 /* FIT */
@@ -6056,7 +6121,7 @@ function fitApply(F){const d=S.draft;if(!d)return;const P=ldProf(d.d);const h={s
   d.hr=h;LDC.delete(d.id);scheduleSave();render();
   sheet(`<h3>Dati dell’orologio importati</h3><p class="muted">${h.dev?esc(h.dev)+' · ':''}${h.d?`${fmtD(h.d)} ${h.ora} · `:''}${h.min?`${h.min}′ · `:''}${h.avg?`FC media ${h.avg} · `:''}${h.max?`max ${h.max} · `:''}${h.kcal?`${h.kcal} kcal`:'calorie non presenti nel file'}${h.trimp!=null?` · TRIMP ${h.trimp}`:''}</p>${h.d&&h.d!==d.d?`<p class="warnx small">Attenzione: l’allenamento del file è del ${fmtD(h.d)}, la seduta del ${fmtD(d.d)}.</p>`:''}<div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)}
 (()=>{const st=document.createElement('style');st.textContent=`.zbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.zbar i{display:block}
-.wkb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:110px;margin:10px 0 4px}.wkb div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.wkb i{display:block;width:70%;min-height:2px;background:var(--ink);border-radius:3px 3px 0 0}.wkb div:last-child i{background:var(--ok)}.wkb span{font-size:11px;color:var(--muted);margin-top:3px}
+.wkb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;align-items:end;height:110px;margin:10px 0 4px}.wkb div,.wkb>button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}.wkb>button i{display:block;width:70%;min-height:2px;background:var(--ink);border-radius:3px 3px 0 0}.wkb>button span{font-size:11px;color:var(--muted);margin-top:3px}.wkb i{display:block;width:70%;min-height:2px;background:var(--ink);border-radius:3px 3px 0 0}.wkb div:last-child i{background:var(--ok)}.wkb span{font-size:11px;color:var(--muted);margin-top:3px}
 details.ldw summary{cursor:pointer;padding:4px 0}.ldw .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ldw .two .f{min-width:0}.ldw .two input{min-width:0;width:100%;box-sizing:border-box}`;document.head.appendChild(st);
   const fi=document.createElement('input');fi.type='file';fi.id='fitImp';fi.accept='.fit,application/octet-stream,application/vnd.ant.fit';fi.hidden=true;document.body.appendChild(fi);
   fi.addEventListener('change',()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{fitApply(fitParse(r.result))}catch(x){sheet(`<h3>File non letto</h3><p class="muted">${esc(x.message||'Errore')}. Esporta dall’app dell’orologio un file .FIT e riprova.</p><div class="row" style="margin-top:14px"><button class="btn primary" data-a="closeSheet">Ok</button></div>`)}};r.readAsArrayBuffer(f)})})();
@@ -6069,7 +6134,7 @@ setTimeout(()=>Object.assign(A,{
   hrDel(){const d=S.draft;if(!d)return;delete d.hr;scheduleSave();render()}
 }),0);
 
-function vSessSum(s,strict){return vSessSumOld(s,strict)+(s&&s===S.draft?vLoadBox(s):'')}
+function vSessSum(s,strict){return vSessSumOld(s,strict)+vPRSess(s)+(s&&s!==S.draft?dolLine(s):'')+(s&&s===S.draft?vLoadBox(s):'')}
 
 /* ---------- v1.6r: dati dell'orologio limitati alla seduta (spogliatoio escluso) ---------- */
 function hrS5(F){if(!F.rec.length)return null;const t0=F.rec[0][0],n=Math.ceil((F.rec[F.rec.length-1][0]-t0+1)/5),a=new Array(n).fill(0),c=new Array(n).fill(0);
@@ -6422,7 +6487,7 @@ Object.assign(A,{
 });
 
 /* v1.6ze: sezione Impostazioni */
-const APP_REL='1.6ze';
+const APP_REL='1.6zm';
 function wkApply(){const o=WKS()?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];if(PWO.join()!==o.join()){PWO.splice(0,7,...o);PWL.splice(0,7,...o.map(d=>'DLMMGVS'[d]))}}
 const GEAR='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 function gearBtn(){return `<button class="btn ghost" data-a="impOpen" aria-label="Impostazioni" title="Impostazioni" style="${S.prof.list.length>1?'':'margin-left:auto;'}padding:6px 8px">${GEAR}</button>`}
@@ -6434,21 +6499,21 @@ function impBody(id){const card=b=>`<section class="card">${b}</section>`,U=S.cf
   if(id==='un')return card(impSeg('Peso','peso',[['kg','kg'],['lb','lb',1]],'kg','Le libbre arriveranno più avanti.')+impSeg('Distanza','dist',[['km','km'],['mi','miglia',1]],'km','Le miglia arriveranno più avanti.')
     +impSeg('Formato data','df',[['dmy','17/12/2026'],['ymd','2026-12-17'],['mdy','12/17/2026']],U.df||'dmy')+impSeg('La settimana inizia','wk',[[1,'Lunedì'],[0,'Domenica']],U.wk===0?0:1,'Vale per i riepiloghi settimanali, i grafici per settimana e i programmi.')
     +`<label class="f" style="max-width:260px">Lingua<select disabled><option>Italiano</option></select></label><p class="muted small" style="margin:6px 0 0">Altre lingue in arrivo.</p>`);
-  if(id==='pm')return vBioRem().replace(/<h3[^>]*>Promemoria<\/h3>/,'');
-  if(id==='sd'){const c=cdCfg();return card(vSesCfg())+card(`<div class="muted small" style="margin:0 0 6px">Tempi del conto alla rovescia (scheda Timer)</div><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">${c.p.map((x,i)=>`<label class="f">Tempo ${i+1} (s)<input type="number" inputmode="numeric" min="1" max="3600" value="${esc(x)}" data-f="cdi:${i}"></label>`).join('')}</div><p class="small" style="margin:6px 0 0"><button class="btn ghost" data-a="impCdDef" style="min-height:0;padding:2px 0">Tempi iniziali</button></p>`)}
+  if(id==='pm')return vBioRem().replace(/<h3[^>]*>Promemoria<\/h3>/,'')+(S.mode==='local'?vBakRem():'');
+  if(id==='sd'){const c=cdCfg();return card(`<label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" ${S.cfg.sugKg===false?'':'checked'} data-f="sugkg:on" style="width:22px;height:22px;flex:none"> <span><b>Suggerisci il carico</b><br><span class="muted small">Nelle sedute nuove, se le ultime 2 volte con lo stesso carico sono state Facili ti propongo di aumentarlo; se in entrambe qualche serie è fallita, di scaricare del 5%. Decidi sempre tu.</span></span></label>`)+card(vSesCfg())+card(`<div class="muted small" style="margin:0 0 6px">Tempi del conto alla rovescia (scheda Timer)</div><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">${c.p.map((x,i)=>`<label class="f">Tempo ${i+1} (s)<input type="number" inputmode="numeric" min="1" max="3600" value="${esc(x)}" data-f="cdi:${i}"></label>`).join('')}</div><p class="small" style="margin:6px 0 0"><button class="btn ghost" data-a="impCdDef" style="min-height:0;padding:2px 0">Tempi iniziali</button></p>`)}
   if(id==='ts')return card(vSound());
-  if(id==='sq')return vTeam();
+  if(id==='sq')return card(`<p class="muted" style="margin:0 0 10px">La squadra, con classifiche e confronti, è nella scheda Esercizi.</p><button class="btn" data-a="impTeam">Apri la squadra</button>`);
   if(id==='dt'){const loc=S.mode==='local',n=dgN(),b=loc?impDev():0,mb=b/1048576;
     const ag=S.autoAt?(()=>{const d=new Date(S.autoAt);return `${fmtD(d.toISOString().slice(0,10))} alle ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`})():'non ancora in questa apertura';
     return card(`<div class="row" style="margin:0 0 12px">${canSave()?'<button class="btn primary" data-a="exportBak">Esporta backup completo</button><button class="btn" data-a="exportCsv">Esporta CSV (Excel)</button>':''}<button class="btn" data-a="importBtn">Importa backup</button></div>
       <div class="small" style="display:grid;gap:8px;margin:0 0 12px">
-        <div><span class="muted">${loc?'Sul dispositivo':'Nel tuo account'}</span><br>${n.liv.sed} sedute · ${n.liv.pro} protocolli · ${n.liv.mis} misure · ${n.liv.test} test · ${n.wo} WO</div>
+        ${loc?`<div><span class="muted">Ultimo backup esportato</span><br>${bakAgoTxt()||'nessuno registrato su questo dispositivo'}</div>`:''}<div><span class="muted">${loc?'Sul dispositivo':'Nel tuo account'}</span><br>${n.liv.sed} sedute · ${n.liv.pro} protocolli · ${n.liv.mis} misure · ${n.liv.test} test · ${n.wo} WO</div>
         ${loc?`<div><span class="muted">Spazio usato</span><br>${mb<0.1?'meno di 0,1':fmtN(mb,1)} MB</div>`:''}
         ${loc&&window.AndroidBridge&&AndroidBridge.autoSave?`<div><span class="muted">Copia di sicurezza automatica</span><br>${ag}</div>`:''}
         ${loc&&S.persist!=null?`<div><span class="muted">Protezione dalla pulizia automatica</span><br>${S.persist?'attiva ✓':'non attiva'}</div>`:''}</div>
       ${loc?'<button class="btn" data-a="dgShow">Registro dati</button>':''}
       ${loc&&canSave()?`<div style="border-top:1px solid var(--line);margin:16px 0 0;padding-top:12px"><button class="btn ghost danger" data-a="exportBak">Svuota questo dispositivo…</button><p class="muted small" style="margin:4px 0 0">Prima ti faccio esportare il backup, poi ti chiedo conferma.</p></div>`:''}`)}
-  if(id==='in')return card(`<p style="margin:0 0 10px">GYMER ${esc(APP_VER)} · revisione ${APP_REL}</p><div class="row"><button class="btn" data-a="impGuida">Guida</button></div>`);
+  if(id==='in')return card(`<p style="margin:0 0 10px">GYMER ${esc(APP_VER)} · revisione ${APP_REL}</p><div class="row"><button class="btn" data-a="impGuida">Guida</button></div>`)+card(`<h3 style="margin:0 0 8px">Novità</h3>${vNews(99)}<label class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="checkbox" ${load('diario-novoff')?'':'checked'} data-f="nov:on" style="width:22px;height:22px"> Mostra le novità dopo ogni aggiornamento</label>`);
   return ''}
 function vImpost(){const wide=window.innerWidth>=760,sec=S.impSec||(wide?'pr':null);
   const back=`<button class="btn ghost" data-a="impBack" aria-label="Indietro" style="font-size:22px;padding:4px 8px">←</button>`;
@@ -6466,8 +6531,170 @@ Object.assign(A,{
   impGuida(){S.tab='guida';S.impSec=null;render();window.scrollTo(0,0)},
 });
 
+
+/* v1.6zh: promemoria del backup e novità */
+function bakMark(){try{store('diario-lastexp',Date.now());store('diario-baklater',null)}catch(e){}}
+function bakLast(){const v=load('diario-lastexp');return v>0?v:null}
+function bakAgoTxt(){const t=bakLast();if(!t)return '';const d=Math.floor((Date.now()-t)/864e5);return `${fmtD(new Date(t).toISOString().slice(0,10))} (${d===0?'oggi':d===1?'ieri':d+' giorni fa'})`}
+function vBakRem(){const v=S.cfg.bakRem==null?7:S.cfg.bakRem;
+  return `<section class="card"><h3 style="margin:0 0 8px">Backup</h3><label class="f" style="max-width:260px">Ricordami di esportare il backup<select data-f="bkr:v">${[[7,'Ogni 7 giorni'],[14,'Ogni 14 giorni'],[0,'Mai']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <p class="muted small" style="margin:6px 0 0">${bakLast()?`Ultimo backup esportato: ${bakAgoTxt()}.`:'Su questo dispositivo non risulta ancora nessun backup esportato.'} L’avviso compare all’apertura dell’app o dopo aver salvato una seduta.</p></section>`}
+function bakRemCheck(after){try{if(S.mode!=='local'||!S.hist.length||S.bakAsked)return;const per=S.cfg.bakRem==null?7:S.cfg.bakRem;if(!per)return;
+  const last=bakLast(),later=load('diario-baklater'),now=Date.now();if(later&&now<later)return;if(last&&now-last<per*864e5)return;
+  S.bakAsked=true;const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,1500);return}const l2=bakLast(),l3=load('diario-baklater');if((l2&&Date.now()-l2<per*864e5)||(l3&&Date.now()<l3))return;const d=last?Math.floor((now-last)/864e5):null;
+    sheet(`<h3>È ora di un backup</h3><p class="muted">${d!=null?`L’ultimo backup esportato è di ${d} giorni fa.`:'Su questo dispositivo non risulta nessun backup esportato.'} Esportalo ora: ${window.AndroidBridge?'lo salvo nella cartella Download/GYMER del telefono':'scarico il file'} e i dati restano anche qui.</p>
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-a="exportGo">Esporta</button><button class="btn" data-a="bakLater">Più tardi</button></div>
+      <p class="muted small" style="margin:8px 0 0">Ogni quanto ricordartelo lo scegli in Impostazioni › Promemoria.</p>`)};setTimeout(show,after?800:2500)}catch(e){}}
+const NEWS=[
+  {id:'1.6zm',d:'2026-12-22',t:['Massime ripetizioni: la fatica automatica è sempre Difficile, cioè cedimento tecnico (un’altra ripetizione solo «sporcando» la tecnica).']},
+  {id:'1.6zl',d:'2026-12-22',t:['Dolori o fastidi: in fondo alla seduta segni zona, lato e intensità; se un fastidio si ripete, le sedute nuove te lo ricordano.','Riepilogo del mese nello Storico: sedute, tempo, carico, calorie, esercizi più fatti, record e dolori, con il confronto col mese prima.','Record personali: carico massimo, 1RM stimato, tonnellaggio e (a corpo libero) ripetizioni; li trovi nella scheda dell’esercizio e nel riepilogo della seduta quando ne batti uno.']},
+  {id:'1.6zk',d:'2026-12-22',t:['Suggerimento del carico: se le ultime 2 volte con lo stesso carico sono state Facili, nella scheda dell’esercizio trovi «Applica +2,5 kg» (o l’incremento che hai impostato); se in entrambe qualche serie è fallita, ti propone di scaricare del 5%.','Lo applichi solo se vuoi, con «Annulla» per tornare indietro; si spegne in Impostazioni › Sedute nuove.']},
+  {id:'1.6zj',d:'2026-12-22',t:['La fatica di ogni esercizio si sceglie con cinque pulsanti (Facile, Liscia, Difficile, Dura, Fallito); le vie di mezzo sono in «Intermedia».','Mentre segni le serie l’app seleziona da sola la fatica dagli esiti («automatica»); toccane un’altra per cambiarla, ritocca quella scelta per tornare all’automatica.']},
+  {id:'1.6zi',d:'2026-12-22',t:['Quando chiudi la seduta l’app ti chiede quanto è stata dura: tocca un numero da 1 a 10 (la proposta dagli esiti è già segnata) oppure «Salta».','Nel riepilogo della seduta la fatica si cambia con gli stessi pulsanti; nello Storico «≈» indica una fatica proposta e non confermata.']},
+  {id:'1.6zh',d:'2026-12-22',t:['Promemoria del backup: ogni 7 giorni (o 14, o mai: lo scegli in Impostazioni › Promemoria) l’app ti propone di esportare il backup con un tocco.','Impostazioni riordinate: profilo, promemoria, suoni e backup ora stanno solo nelle Impostazioni; negli altri posti resta un collegamento.','Questo elenco delle novità, che compare una volta dopo ogni aggiornamento.']},
+  {id:'1.6zg',d:'2026-12-18',t:['Carico: ogni valore ha un’indicazione colorata che lo confronta con le tue settimane (nella norma, sopra il solito, tra le più pesanti…).','Tocca una barra per vedere i dettagli e le sedute delle settimane precedenti.','«Monotonia» e «strain» si chiamano ora Uniformità e Affaticamento, con una spiegazione semplice in «Come leggere questi numeri».']},
+  {id:'1.6ze',d:'2026-12-17',t:['Nuova sezione Impostazioni (ingranaggio in alto nella pagina Sedute).','Formato della data e primo giorno della settimana a scelta.']},
+  {id:'1.6zd',d:'2026-12-17',t:['Dopo un’importazione l’app ricontrolla che tutti i dati siano salvati.','Registro dati, e avviso con recupero dalla copia automatica se all’apertura mancano dei dati.']},
+  {id:'1.6zc',d:'2026-12-17',t:['Protocolli, misure e test salvati sul dispositivo non si possono più perdere per una sovrascrittura.','«Ricrea dal testo» per un blocco il cui protocollo non c’è più.']}];
+function vNews(n){return NEWS.slice(0,n).map(x=>`<div style="margin:0 0 10px"><b class="small">${fmtD(x.d)}</b><ul class="small" style="margin:4px 0 0;padding-left:18px">${x.t.map(t=>`<li style="margin:0 0 3px">${esc(t)}</li>`).join('')}</ul></div>`).join('')}
+function newsCheck(){try{const seen=load('diario-novseen'),cur=NEWS[0].id;if(seen===cur)return;store('diario-novseen',cur);if(!seen&&!S.hist.length)return;if(load('diario-novoff'))return;
+  const show=()=>{if($('#sheetRoot').innerHTML){setTimeout(show,1500);return}sheet(`<h3>Novità di questa versione</h3>${vNews(1)}<div class="row" style="margin-top:12px"><button class="btn primary" data-a="closeSheet">Ok</button><button class="btn ghost" data-a="newsAll">Vedi tutte</button></div><p class="muted small" style="margin:8px 0 0">Puoi non mostrarle più da Impostazioni › Informazioni.</p>`)};show()}catch(e){}}
+function impLink(sec,txt){return `<p class="small" style="margin:0 0 14px"><span class="muted">${txt}</span> <button class="btn ghost" data-a="impGo2" data-s="${sec}" style="min-height:0;padding:2px 4px">Apri ›</button></p>`}
+function vSoundLink(){const st=(STILI.find(x=>x[0]===S.tc.snd.style)||[])[1]||S.tc.snd.style,vol={normale:'Normale',alto:'Alto',massimo:'Massimo'}[S.tc.snd.vol||'alto']||'';
+  return `<p class="small" style="margin:8px 0 0"><span class="muted">Suoni: ${esc(st)}, volume ${esc(vol)}</span> <button class="btn ghost" data-a="impGo2" data-s="ts" style="min-height:0;padding:2px 4px">Cambia ›</button></p>`}
+Object.assign(A,{
+  bakLater(){store('diario-baklater',Date.now()+864e5);closeSheet()},
+  impGo2(el){S.impPrev=S.tab;S.impSec=el.dataset.s;S.tab='impost';closeSheet();render();window.scrollTo(0,0)},
+  impTeam(){S.tab='esercizi';S.exSel=null;S.exView='team';S.impSec=null;render();window.scrollTo(0,0)},
+  newsAll(){closeSheet();S.impPrev=S.tab;S.impSec='in';S.tab='impost';render();window.scrollTo(0,0)},
+});
+setTimeout(()=>{newsCheck();bakRemCheck()},4500);
+
+
+/* v1.6zi: fatica della seduta con un tocco */
+const RPEL={1:'molto facile',3:'moderata',5:'dura',7:'molto dura',9:'quasi al massimo',10:'massimo'};
+function rpeChips(sel,prop,act,extra){return `<div class="rpeg" role="group" aria-label="Fatica da 1 a 10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-a="${act}" data-n="${n}" ${extra} aria-pressed="${sel===n}" class="${prop===n&&sel==null?'prop':''}" style="background:hsl(${Math.round(130-130*(n-1)/9)},60%,35%)" aria-label="${n}${RPEL[n]?', '+RPEL[n]:''}${prop===n?', proposta':''}"><b>${n}</b>${prop===n&&sel==null?'<small>proposta</small>':RPEL[n]?`<small>${RPEL[n]}</small>`:''}</button>`).join('')}</div>`}
+function rpeAsk(el){const d=S.draft,ds=(el&&el.dataset)||{},p=rpeProp(d),pr=p?Math.round(p):null;
+  const ex=`data-go="1"${ds.ok?' data-ok="1"':''}`;
+  sheet(`<h3>Quanto è stata dura?</h3><p class="muted" style="margin:0">Tutta la seduta, da 1 (molto facile) a 10 (al massimo).${pr?` Dagli esiti ti propongo <b>${pr}</b>: toccalo per confermare.`:''}</p>${rpeChips(null,pr,'closeDraft',ex+' data-rpe="1"')}
+    <div class="row" style="margin-top:10px"><button class="btn" data-a="closeDraft" ${ex} data-rpe="1" data-n="0">Salta${pr?' (resta la proposta)':''}</button><button class="btn ghost" data-a="closeSheet">Torna alla seduta</button></div>`)}
+setTimeout(()=>{const _cd=A.closeDraft;Object.assign(A,{
+  closeDraft(el){const d=S.draft,ds=(el&&el.dataset)||{};const ex=d&&isExec(d)&&!d.prog;
+    if(ex&&ds.rpe){const n=+ds.n;if(n>0){d.rpeS=n;LDC.delete(d.id)}return A.closeDraft({dataset:{go:'1',ok:ds.ok||'',rpd:'1'}})}
+    if(ex&&!ds.rpd&&!(num(d.rpeS)>0)&&(ds.go||ds.ok||!(sesActive()||runOn()))){closeSheet();rpeAsk(el);return}
+    const r=_cd.call(A,ds.rpd?(ds.ok?{dataset:{go:'1',ok:'1'}}:{dataset:{go:'1'}}):el);if(ex)setTimeout(()=>bakRemCheck(true),400);return r},
+  rpeSet(el){const d=S.draft;if(!d)return;const n=+el.dataset.n;if(n>0&&num(d.rpeS)!==n)d.rpeS=n;else delete d.rpeS;LDC.delete(d.id);scheduleSave();const sm=$('#sessSum');if(sm)sm.innerHTML=vSessSum(d,true);else render()}
+})},0);
+
+
+/* v1.6zj: fatica dell'esercizio con pulsanti */
+const FAT5=[['Facile',130],['Liscia',95],['Difficile',45],['Dura',22],['Fallito',0]];
+function fAutoSync(e){if(!e||(e.f&&!e.fAuto))return;const r=autoEsito(e);if(r){e.f=r.f;e.fAuto=true}else if(e.fAuto){delete e.f;delete e.fAuto}}
+function vFatica(e,i){fAutoSync(e);const f=e.f||'',auto=!!e.fAuto,mid=f&&!FAT5.some(x=>x[0]===f),r=autoEsito(e),open=mid||(S.fatMid&&S.fatMid.has(i));
+  const note=auto?'automatica dagli esiti: tocca un’altra per cambiarla':f?(r&&r.f!==f?`scelta da te · <button class="btn ghost" data-a="fatSet" data-i="${i}" data-f="" style="min-height:0;padding:0 4px">Torna all’automatica (${esc(r.f)})</button>`:'scelta da te'):'segna le serie e la propongo io, oppure scegli';
+  return `<div id="fat-${i}" style="margin:8px 0 6px"><div class="small" style="display:flex;gap:6px;align-items:baseline;flex-wrap:wrap"><b>Fatica</b>${mid?`<span>${esc(f)}</span>`:''}<span class="muted">${note}</span></div>
+    <div class="rpeg fatg" role="group" aria-label="Fatica dell’esercizio">${FAT5.map(([n,h])=>`<button type="button" data-a="fatSet" data-i="${i}" data-f="${n}" aria-pressed="${f===n}" style="background:hsl(${h},60%,35%)"><b>${n}</b>${f===n&&auto?'<small>auto</small>':''}</button>`).join('')}</div>
+    ${open?`<label class="f" style="max-width:240px;margin:6px 0 0">Intermedia<select data-f="fat:${i}"><option value="">–</option>${FATICA.map(x=>`<option ${x===f?'selected':''}>${x}</option>`).join('')}</select></label>`:`<button class="btn ghost small" data-a="fatMid" data-i="${i}" style="min-height:0;padding:2px 0">Intermedia ›</button>`}</div>`}
+function fatRefresh(i){const d=S.draft;if(!d)return;const e=d.ex[i];const fb=$('#fat-'+i);if(fb)fb.outerHTML=vFatica(e,i);const m=$('#m-'+i);if(m)m.innerHTML=vMetrics(e);const sm=$('#sessSum');if(sm)sm.innerHTML=vSessSum(d,true);LDC.delete(d.id);scheduleSave()}
+function fatPick(i,v){const d=S.draft;if(!d||!d.ex[i])return;const e=d.ex[i];if(v){e.f=v;delete e.fAuto}else{delete e.f;delete e.fAuto}fatRefresh(i)}
+Object.assign(A,{
+  fatSet(el){const i=+el.dataset.i,v=el.dataset.f,d=S.draft;if(!d||!d.ex[i])return;const e=d.ex[i];
+    if(!v||(e.f===v&&!e.fAuto)){delete e.f;delete e.fAuto}else{e.f=v;delete e.fAuto}fatRefresh(i)},
+  fatMid(el){S.fatMid=S.fatMid||new Set();S.fatMid.add(+el.dataset.i);const d=S.draft;if(d)fatRefresh(+el.dataset.i)}
+});
+
+
+/* v1.6zk: suggerimento automatico del carico */
+const kgT=v=>fmtN(v,2).replace(/0$/,'').replace(/,0$/,'')+' kg';
+function kgSug(e,d){try{if(S.cfg.sugKg===false||!d||!e||e.fin||(e.s||[]).some(x=>x[1])||ownP(e)||e.step!=null||Array.isArray(e.lad)||e.maxR||e._edt||e.aV||(e.pid&&isFtP(S.protos.get(e.pid))))return null;
+  const cl=isCl(e.n),val=x=>cl?(num(x.z)||0):num(x.kg),kg=num(e.kg),cur=val(e);if(!(kg>0))return null;const H=[];
+  for(const s of S.hist){if(!s||s.id===d.id||s.d>d.d)continue;const x=(s.ex||[]).find(y=>y.n===e.n&&!y.fin&&y.st!=='Non eseguito'&&(y.s||[]).some(z=>['ok','fat','ko'].includes(z[1])));if(x){H.push({s,e:x});if(H.length>=2)break}}
+  if(H.length<2||!H.every(h=>Math.abs(val(h.e)-cur)<0.01))return null;
+  const cfg=(S.cfg.esercizi||{})[e.n]||{},inc=num(cfg.inc)>0?num(cfg.inc):cl?1.25:kg>=40?2.5:kg>=15?1.25:1;
+  const easy=h=>/^Facile/.test(h.e.f||'')&&h.e.s.every(z=>z[1]==='ok'),ko=h=>h.e.s.some(z=>z[1]==='ko');
+  const dd=`${fmtDM(H[1].s.d)} e ${fmtDM(H[0].s.d)}`,cw=cl?`zavorra ${kgT(cur)}`:kgT(kg);
+  if(H.every(easy)){const nk=Math.round((kg+inc)*100)/100;return {kg:nk,dz:inc,up:true,why:`Le ultime 2 volte con ${cw} (${dd}) sono state Facili, con tutte le serie completate: puoi provare ${cl?`zavorra ${kgT(cur+inc)}`:kgT(nk)}.`,lbl:`Applica +${kgT(inc)}`}}
+  if(H.every(ko)){const st=cl?1.25:kg>=40?2.5:kg>=15?1.25:1,dn=Math.max(st,Math.round(kg*0.05/st)*st);if(cl&&cur-dn<0)return null;const nk=Math.round((kg-dn)*100)/100;return {kg:nk,dz:-dn,up:false,why:`Le ultime 2 volte con ${cw} (${dd}) qualche serie è fallita: puoi scaricare a ${cl?`zavorra ${kgT(cur-dn)}`:kgT(nk)} (−${Math.round(dn/kg*100)}%) e ripartire.`,lbl:`Applica −${kgT(dn)}`}}
+  return null}catch(x){return null}}
+function vKgSug(e,i){const d=S.draft;if(!d||(e.s||[]).some(x=>x[1]))return '';
+  if(e._kgU)return `<p class="sugg">Carico suggerito applicato: ${kgT(num(e.kg))} (prima ${kgT(e._kgU.kg)}). <button class="btn ghost" data-a="kgSugUndo" data-i="${i}" style="min-height:0;padding:0 4px">Annulla</button></p>`;
+  const g=kgSug(e,d);if(!g||e._kgNo===String(e.kg))return '';
+  return `<div class="sugg" style="border-left:4px solid ${g.up?'#16A34A':'#0284C7'}"><b>Suggerimento carico.</b> ${esc(g.why)}<div class="row" style="margin-top:6px"><button class="btn${g.up?' primary':''}" data-a="kgSugGo" data-i="${i}" style="min-height:0;padding:4px 10px">${esc(g.lbl)}</button><button class="btn ghost" data-a="kgSugNo" data-i="${i}" style="min-height:0;padding:4px 10px">No, grazie</button></div></div>`}
+function kgSet(e,d,nk){const kg=num(e.kg)||0,dz=Math.round((nk-kg)*100)/100;if(isCl(e.n))e.z=Math.round(((num(e.z)||0)+dz)*100)/100;e.kg=nk;try{blSync(e,d.d,true)}catch(x){}try{autoPct(e,d.d)}catch(x){}}
+Object.assign(A,{
+  kgSugGo(el){const i=+el.dataset.i,d=S.draft,e=d&&d.ex[i];if(!e)return;const g=kgSug(e,d);if(!g)return;e._kgU={kg:num(e.kg),z:e.z??null};kgSet(e,d,g.kg);scheduleSave();render();try{goCard(i)}catch(x){}},
+  kgSugUndo(el){const i=+el.dataset.i,d=S.draft,e=d&&d.ex[i];if(!e||!e._kgU)return;const u=e._kgU;delete e._kgU;e.kg=u.kg;if(isCl(e.n))e.z=u.z;try{blSync(e,d.d,true)}catch(x){}try{autoPct(e,d.d)}catch(x){}e._kgNo=String(e.kg);scheduleSave();render();try{goCard(i)}catch(x){}},
+  kgSugNo(el){const i=+el.dataset.i,d=S.draft,e=d&&d.ex[i];if(!e)return;e._kgNo=String(e.kg);scheduleSave();render();try{goCard(i)}catch(x){}}
+});
+
+
+/* v1.6zl: dolori, riepilogo del mese, record personali */
+const DOLZ=[['collo','Collo',0],['spalla','Spalla',1],['gomito','Gomito',1],['polso','Polso/mano',1],['dorso','Schiena alta',0],['lomb','Schiena bassa',0],['anca','Anca',1],['ginocchio','Ginocchio',1],['caviglia','Caviglia/piede',1],['altro','Altro',0]];
+const DOLI={1:'lieve',2:'medio',3:'forte'},DOLL={sx:'sx',dx:'dx',en:'dx e sx'};
+const dolZ=z=>DOLZ.find(x=>x[0]===z)||[z,z,0];
+const dolTxt=x=>`${dolZ(x.z)[1].toLowerCase()}${x.l&&dolZ(x.z)[2]?' '+DOLL[x.l]:''} (${DOLI[x.i]||'lieve'})`;
+function vDolori(d){const L=Array.isArray(d.dol)?d.dol:[];const seg=(z,k,opts,cur)=>`<div class="seg sm" role="group" style="margin:0">${opts.map(([v,l])=>`<button data-a="dolSet" data-z="${z}" data-k="${k}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+  return `<section class="card" id="dolBox"><h3 style="margin:0 0 4px">Dolori o fastidi</h3><p class="muted small" style="margin:0">Se in questa seduta hai sentito dolore o fastidio, tocca la zona: se si ripete te lo ricordo nelle sedute successive.</p>
+    <div class="dolz">${DOLZ.map(([z,l])=>`<button data-a="dolTog" data-z="${z}" aria-pressed="${L.some(x=>x.z===z)}">${l}</button>`).join('')}</div>
+    ${L.map(x=>{const Z=dolZ(x.z);return `<div class="dolrow"><b class="small" style="flex:0 0 100%">${esc(Z[1])}</b>${Z[2]?seg(x.z,'l',[['sx','Sx'],['dx','Dx'],['en','Entrambi']],x.l):''}${seg(x.z,'i',[[1,'Lieve'],[2,'Medio'],[3,'Forte']],x.i)}</div>`}).join('')}
+    ${L.some(x=>x.i===3)?'<p class="small" style="margin:6px 0 0">Un dolore forte non va ignorato: fermati su quell’esercizio e, se continua, parlane con un medico o un fisioterapista.</p>':''}</section>`}
+function dolRefresh(){const d=S.draft;if(!d)return;const b=$('#dolBox');if(b)b.outerHTML=vDolori(d);scheduleSave()}
+function dolLine(s){const L=Array.isArray(s&&s.dol)?s.dol:[];return L.length?`<p class="small" style="margin:8px 0 0"><b>Dolori o fastidi:</b> ${esc(L.map(dolTxt).join(', '))}</p>`:''}
+function dolWarn(d){try{if(!d||isExec(d)||d._dolNo)return '';const from=isoMinus(d.d,21),M=new Map();
+  for(const s of S.hist){if(s.d>=d.d||s.id===d.id)continue;if(s.d<from)break;(s.dol||[]).forEach(x=>{const k=x.z+'|'+(dolZ(x.z)[2]?x.l||'':'');const m=M.get(k)||{x,n:0,last:s.d,max:0};m.n++;m.max=Math.max(m.max,x.i||1);M.set(k,m)})}
+  const W=[...M.values()].filter(m=>m.n>=2||m.max>=3);if(!W.length)return '';
+  return `<div class="sugg" style="border-left:4px solid #DC2626;margin:0 0 12px"><b>Attenzione ai fastidi.</b> ${W.map(m=>`${esc(dolTxt({...m.x,i:m.max}))}: ${m.n===1?'1 seduta':m.n+' sedute'} nelle ultime 3 settimane, l’ultima il ${fmtDM(m.last)}`).join('; ')}. Valuta di ridurre carico o volume negli esercizi che la coinvolgono; se il dolore continua, parlane con un professionista. <button class="btn ghost" data-a="dolWarnNo" style="min-height:0;padding:0 4px">Ok</button></div>`}catch(x){return ''}}
+/* record personali */
+const PRT={kg:'carico massimo',rm:'1RM stimato',rep:'ripetizioni in una serie',ton:'tonnellaggio in una seduta'};
+const prFmt=(t,v)=>t==='rep'?String(v):t==='ton'?fmtN(v)+' kg':kgT(v);
+function prOf(s,e){if(!e||!e.n||e.aV||e.st==='Non eseguito'||(e.pid&&isFtP(S.protos.get(e.pid))))return null;const strict=!!s.updated;
+  const L=(e.s||[]).filter(x=>num(x[0])>0&&(x[1]==='ok'||x[1]==='fat'||(!strict&&x[1]==='')));if(!L.length)return null;
+  const kg=num(e.kg)||0,bw=kg<=0||(isCl(e.n)&&!(num(e.z)>0));let rep=0,rm=0,ton=0;
+  L.forEach(x=>{const r=num(x[0]);rep=Math.max(rep,r);if(kg>0){ton+=kg*r;if(r<=12)rm=Math.max(rm,r===1?kg:kg*(1+r/30))}});
+  return {kg:kg>0?kg:0,rm:Math.round(rm*2)/2,rep:bw?rep:0,ton:Math.round(ton)}}
+function prAgg(s){const A0=new Map();(s.ex||[]).forEach(e=>{const r=prOf(s,e);if(!r)return;const a=A0.get(e.n);if(!a)A0.set(e.n,r);else{a.kg=Math.max(a.kg,r.kg);a.rm=Math.max(a.rm,r.rm);a.rep=Math.max(a.rep,r.rep);a.ton+=r.ton}});return A0}
+function prCmp(best,A0,s,ev){A0.forEach((r,n)=>{let b=best.get(n);if(!b){b={};best.set(n,b)}
+  ['kg','rm','rep','ton'].forEach(t=>{const v=r[t];if(!(v>0))return;if(b[t]&&v>b[t].v+0.01&&ev)ev.push({n,t,v,p:b[t].v});if(!b[t]||v>b[t].v+0.01)b[t]={v,d:s.d}})})}
+let PRC=null;
+function prPass(){const key=S.hist.length+':'+S.hist.reduce((m,x)=>Math.max(m,x.updated||0),0);if(PRC&&PRC.key===key)return PRC;
+  const L=S.hist.filter(x=>isExec(x)).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1),best=new Map(),ev=new Map();
+  L.forEach(s=>{const E=[];prCmp(best,prAgg(s),s,E);if(E.length)ev.set(s.id,E)});PRC={key,best,ev};return PRC}
+function prSess(s){try{if(!s||!isExec(s))return [];if(s!==S.draft)return prPass().ev.get(s.id)||[];
+  const best=new Map(),L=S.hist.filter(x=>x.id!==s.id&&isExec(x)&&(x.d<s.d||(x.d===s.d&&x.id<s.id))).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id<b.id?-1:1);
+  L.forEach(x=>prCmp(best,prAgg(x),x,null));const E=[];prCmp(best,prAgg(s),s,E);return E}catch(x){return []}}
+function vPRSess(s){const E=prSess(s);if(!E.length)return '';return `<div class="prbox small"><b>Nuov${E.length===1?'o record':'i record'} personal${E.length===1?'e':'i'}</b><ul>${E.map(x=>`<li>${esc(x.n)}: ${PRT[x.t]} ${prFmt(x.t,x.v)} <span class="muted">(prima ${prFmt(x.t,x.p)})</span></li>`).join('')}</ul></div>`}
+function vPR(name){try{const b=prPass().best.get(name);if(!b)return '';const R=['kg','rm','rep','ton'].filter(t=>b[t]);if(!R.length)return '';
+  return `<section class="card"><h3 style="margin:0 0 6px">Record personali</h3><div class="metrics" style="border-top:0;padding-top:0;margin-top:0">${R.map(t=>`<div><span>${PRT[t][0].toUpperCase()+PRT[t].slice(1)}</span><b>${prFmt(t,b[t].v)}</b><span>${fmtD(b[t].d)}</span></div>`).join('')}</div><p class="muted small" style="margin:6px 0 0">Contano le serie completate o a fatica. 1RM stimato con la formula di Epley, dalle serie fino a 12 ripetizioni.</p></section>`}catch(x){return ''}}
+{const _veh=vExHistory;vExHistory=function(name,noCharts){return vPR(name)+_veh(name,noCharts)}}
+/* riepilogo del mese */
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const moAdd=(mo,k)=>{let [y,m]=mo.split('-').map(Number);m+=k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return `${y}-${pad(m)}`};
+function moStat(mo,lim){const L=S.hist.filter(x=>x.d.slice(0,7)===mo&&(!lim||x.d.slice(8)<=lim)&&isExec(x));let min=0,est=false,load=0,kcal=0,ton=0,rs=0,rn=0;const C=new Map(),D=new Map();let rec=0;const ev=prPass().ev,R=[];
+  L.forEach(s=>{const v=sLoad(s);if(v){if(v.min){min+=v.min;if(v.minEst)est=true}load+=v.load||0;kcal+=v.kcal||0;if(v.rpe){rs+=v.rpe;rn++}}
+    try{ton+=sessSum(s,!!s.updated).ton||0}catch(x){}
+    new Set((s.ex||[]).filter(e=>e.n&&e.st!=='Non eseguito'&&(e.s||[]).some(z=>z[1]||!s.updated)).map(e=>e.n)).forEach(n=>C.set(n,(C.get(n)||0)+1));
+    (s.dol||[]).forEach(x=>{const k=dolTxt({...x,i:0}).replace(/ \(.*\)$/,'');D.set(k,(D.get(k)||0)+1)});(ev.get(s.id)||[]).forEach(e=>R.push({...e,d:s.d}))});
+  return {n:L.length,min,est,load,kcal,ton,rpe:rn?rs/rn:null,top:[...C.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5),dol:[...D.entries()].sort((a,b)=>b[1]-a[1]),rec:R}}
+function vMonth(){try{const cur=todayIso().slice(0,7),mo=S.moSel||cur,X=moStat(mo),run=mo===cur,P=moStat(moAdd(mo,-1),run?todayIso().slice(8):null),[y,m]=mo.split('-');const nm=`${MESI[+m-1]} ${y}`;
+  const dl=(a,b)=>b>0&&a!=null?(()=>{const p=Math.round((a/b-1)*100);return `<span class="muted small">${p===0?(run?'come lo stesso periodo del mese prima':'come il mese prima'):(p>0?'+':'−')+Math.abs(p)+(run?'% sullo stesso periodo del mese prima':'% sul mese prima')}</span>`})():'';
+  const c=(l,v,d)=>`<div><span>${l}</span><b>${v}</b>${d||''}</div>`,hm=x=>{const t=Math.round(x);return `${Math.floor(t/60)}h ${pad(t%60)}′`};
+  return `<details class="card" ${S.moOpen?'open':''} style="margin-bottom:16px"><summary style="cursor:pointer"><b>Riepilogo di ${nm}</b> <span class="muted small">· ${X.n} ${X.n===1?'seduta':'sedute'}${X.rec.length?` · ${X.rec.length} record`:''}${mo===cur?' · in corso':''}</span></summary>
+    <div class="row" style="margin:10px 0 6px;align-items:center"><button class="btn" data-a="moNav" data-k="-1" aria-label="Mese prima">‹</button><b style="min-width:150px;text-align:center">${nm}</b><button class="btn" data-a="moNav" data-k="1" aria-label="Mese dopo" ${mo>=cur?'disabled':''}>›</button></div>
+    ${X.n?`<div class="metrics" style="border-top:0;padding-top:0;margin-top:4px;flex-direction:row">${c('Sedute',X.n,dl(X.n,P.n))}${c('Tempo',X.min?(X.est?'≈ ':'')+hm(X.min):'–')}${c('Carico',fmtN(X.load),dl(X.load,P.load))}${c('Calorie',X.kcal?'≈ '+fmtN(X.kcal)+' kcal':'–')}${c('Tonnellaggio',fmtN(X.ton)+' kg',dl(X.ton,P.ton))}${c('Fatica media',X.rpe!=null?fmtN(X.rpe,1):'–')}</div>
+    <p class="small" style="margin:10px 0 2px"><b>Esercizi più fatti</b></p><p class="small" style="margin:0">${X.top.map(([n,k])=>`${esc(n)} <span class="muted">×${k}</span>`).join(' · ')}</p>
+    <p class="small" style="margin:10px 0 2px"><b>Record del mese</b></p>${X.rec.length?`<ul class="small" style="margin:0;padding-left:18px">${X.rec.map(e=>`<li>${fmtDM(e.d)} · ${esc(e.n)}: ${PRT[e.t]} ${prFmt(e.t,e.v)} <span class="muted">(prima ${prFmt(e.t,e.p)})</span></li>`).join('')}</ul>`:'<p class="muted small" style="margin:0">Nessun record questo mese.</p>'}
+    <p class="small" style="margin:10px 0 2px"><b>Dolori o fastidi</b></p><p class="small${X.dol.length?'':' muted'}" style="margin:0">${X.dol.length?X.dol.map(([k,n])=>`${esc(k)} <span class="muted">×${n}</span>`).join(' · '):'Nessuno segnato.'}</p>`:'<p class="muted small">Nessuna seduta in questo mese.</p>'}</details>`}catch(x){return ''}}
+{const _so=sessionObj;sessionObj=function(dr){const o=_so(dr);try{(o.ex||[]).forEach(e=>{delete e._kgU;delete e._kgNo});if(dr&&Array.isArray(dr.dol)&&dr.dol.length)o.dol=clone(dr.dol);else delete o.dol}catch(x){}return o}}
+Object.assign(A,{
+  dolTog(el){const d=S.draft;if(!d)return;const z=el.dataset.z,L=Array.isArray(d.dol)?d.dol:[];const k=L.findIndex(x=>x.z===z);if(k>=0)L.splice(k,1);else L.push({z,l:dolZ(z)[2]?'dx':'',i:1});if(L.length)d.dol=L;else delete d.dol;dolRefresh()},
+  dolSet(el){const d=S.draft;if(!d||!d.dol)return;const x=d.dol.find(y=>y.z===el.dataset.z);if(!x)return;if(el.dataset.k==='i')x.i=+el.dataset.v;else x.l=el.dataset.v;dolRefresh()},
+  dolWarnNo(){const d=S.draft;if(!d)return;d._dolNo=1;render()},
+  moNav(el){const cur=todayIso().slice(0,7);let mo=moAdd(S.moSel||cur,+el.dataset.k);if(mo>cur)mo=cur;S.moSel=mo;S.moOpen=true;render()}
+});
+
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
+  if(/^gymer-backup/.test(filename))bakMark();
   if(S.downloads){try{await S.downloads.save({filename,data})}catch(e){}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.json')?'application/json':'text/csv'}));
   a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
@@ -6585,6 +6812,10 @@ function onField(el,isChange){
   if(kind==='pq'){S.pq=v;const l=$('#pList');if(l)l.innerHTML=vProtoList();return}
   if(kind==='cdi'){const c=cdCfg(),n=Math.round(num(v)||0);if(n>0&&n<=3600){c.p[+a]=n;saveCfg()}return}
   if(kind==='cd'){const c=cdCfg(),n=Math.round(num(v)||0);if(n>0&&n<=3600){c.p[+a]=n;saveCfg();if(!CD.run&&CD.rem==null)cdPaint()}return}
+  if(kind==='sugkg'){S.cfg.sugKg=v?true:false;saveCfg();return}
+  if(kind==='fat'){fatPick(+a,v);return}
+  if(kind==='bkr'){S.cfg.bakRem=+v;saveCfg();render();return}
+  if(kind==='nov'){store('diario-novoff',v?null:1);return}
   if(kind==='br'){const r=S.cfg.bioRem={per:'1m',...(S.cfg.bioRem||{})};if(a==='on')r.on=!!v;else r[a]=v;delete r.snooze;S.bioDone=true;saveCfg();render();return}
   if(kind==='new'){S.newDate=v||todayIso();return}
   if(kind==='st'){S.storEx=v;render();return}
