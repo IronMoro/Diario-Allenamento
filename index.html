@@ -122,6 +122,13 @@ input[type=number]{font-family:var(--f-num);font-size:19px;font-weight:600}
 .dolz button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .prbox{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,#F59E0B 14%,transparent)}
 .prbox ul{margin:4px 0 0;padding-left:18px}
+.wu{margin:6px 0 10px;padding:6px 10px;border:1px dashed var(--line);border-radius:10px}
+.wu summary{cursor:pointer;font-size:13px}
+.wu .wurow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.wu .wurow button{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.wu .wurow button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.cmpt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 0}
+.cmpt td{padding:3px 4px;border-top:1px dashed var(--line);vertical-align:middle}
 .rpeg button.prop{outline:2px dashed var(--ink);outline-offset:1px}
 .metrics span{font-size:12px;color:var(--muted)}
 .metrics b{font-family:var(--f-num);font-size:20px;font-weight:600}
@@ -1116,7 +1123,7 @@ function vDiario(){
   ${S.progs.filter(p=>p.id!==d.id).length?`<p class="small" style="margin:-8px 0 12px"><button class="btn ghost" data-a="progList" style="min-height:0;padding:2px 0">Sedute programmate (${S.progs.filter(p=>p.id!==d.id).length}) ▸</button></p>`:''}
   <label class="f" style="margin:-6px 0 12px">Nome della seduta (facoltativo)<input type="text" value="${esc(d.nome||'')}" data-f="d:nome" maxlength="50" placeholder="es. Spinta pesante"></label>${d.prog&&!d.ex.some(e=>(e.s||[]).some(x=>x[1]))?'<p class="muted small" style="margin:-6px 0 12px">Seduta programmata: diventa una seduta dello storico quando segni la prima serie.</p>':''}
   <p class="sess-meta" id="sessMeta">${ggOf(d.d)}, settimana ${weekOf(d.d)}</p>${d.tempi?`<p class="muted small" style="margin:-10px 0 16px">Tempi: ${tempiTxt(d.tempi)}</p>`:''}
-  ${dolWarn(d)}${vStruct(d)}
+  ${vReady(d)}${vDeload(d)}${dolWarn(d)}${vStruct(d)}
   ${d.ex.some(e=>!e.fin)?d.ex.map((e,i)=>e.fin||(isStrEx(e)&&!(d.gV&&e.g))?'':vCard(e,i)).join(''):`<p class="empty">Aggiungi il primo esercizio: se l’hai già fatto in passato riprendo carico e piano dall’ultima volta.</p>`}
   <div class="add">
     <input type="text" id="addName" list="names" placeholder="Aggiungi un esercizio" aria-label="Nome esercizio da aggiungere">
@@ -1258,7 +1265,7 @@ function vCardOld(e,i){
     ${isFt(e)&&e.dist!=null?'':`<label class="f wide" data-uni="e${i}" style="${isMono(e.n)||uniOf(e)?'':'display:none'}">Lati (monolaterale)${uniSel(`e:${i}:uni`,uniOf(e))}</label>`}
   </div>
   ${!e.fin&&isCl(e.n)?`<p class="muted small" id="clh-${i}" style="margin:6px 0 0">${clHintTxt(e)}</p>`:''}
-  <div class="sets" id="sets-${i}">${vChips(e,i)}</div>
+  ${vPlates(e,i)}${vWarm(e,i)}${vCmp(e,i)}<div class="sets" id="sets-${i}">${vChips(e,i)}</div>
   ${i===0&&!isEdtE(e)?`<p class="hint">Tocca una serie per segnarla completata; toccala di nuovo per cambiare esito o ripetizioni.</p>`:''}
   ${vFatica(e,i)}
   <div class="two">
@@ -2266,7 +2273,7 @@ function vMassimaliU(){
 function vStorico(){
   const ex=S.storEx;
   let h=`<div class="top"><h1>Storico</h1></div>${banner()}
-  ${vLoadWeek()}${vMonth()}<div class="row" style="margin-bottom:16px">
+  ${vDlBanner(null)}${vLoadWeek()}${vMonth()}<div class="row" style="margin-bottom:16px">
     ${vStFind()}<p class="muted small" style="flex-basis:100%;margin:0">P = ha sedute programmate · A = archiviato · tra parentesi le volte eseguite${S.storWo?' (esercizi: nel WO scelto)':''}</p>
   </div>
   <div class="row" style="margin:-6px 0 16px"><button class="btn" data-a="impGo2" data-s="dt">Backup e dati</button>${bakAgoTxt()?`<span class="muted small" style="align-self:center">Ultimo backup: ${bakAgoTxt()}</span>`:''}</div>`;
@@ -2297,7 +2304,7 @@ function vSess(s){
     <p class="muted">${sessSumTxt(s,!!s.updated)}</p>
     ${s.tempi?`<p class="muted">Tempi: ${tempiTxt(s.tempi)}</p>`:num(s.durMan)>0?`<p class="muted">Durata ${s.durMan}′ (scritta da te; i tempi degli esercizi senza timer sono ripartiti in proporzione, «≈»)</p>`:s.tempiEst?`<p class="muted">Durata stimata ≈ ${Math.max(1,Math.round(s.tempiEst.tot/60))}′ (registrata senza timer: i tempi con «≈» sono stimati)</p>`:''}
     ${s.ft?`<p><b>Per tempo: ${mmssUp(s.ft.tot*1000)}</b>${s.ft.full===false?' (non finito)':''} <span class="muted small">${(s.ft.splits||[]).map(x=>`${esc(x.n)} ${mmssUp(x.sec*1000)}`).join(' · ')}</span></p>`:''}
-    ${dolLine(s)}${vPRSess(s)}${s.note?`<p><b>Note:</b> ${esc(s.note)}</p>`:''}
+    ${rdLine(s)}${dolLine(s)}${vPRSess(s)}${s.note?`<p><b>Note:</b> ${esc(s.note)}</p>`:''}
     <div class="row" style="margin-top:8px"><button class="btn" data-a="editSess" data-id="${esc(s.id)}">Modifica</button><span class="spacer"></span><button class="btn ghost danger" data-a="askDelSess" data-id="${esc(s.id)}">Elimina</button></div>
   </div>`:''}</article>`;
 }
@@ -6487,7 +6494,7 @@ Object.assign(A,{
 });
 
 /* v1.6ze: sezione Impostazioni */
-const APP_REL='1.6zm';
+const APP_REL='1.6zp';
 function wkApply(){const o=WKS()?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];if(PWO.join()!==o.join()){PWO.splice(0,7,...o);PWL.splice(0,7,...o.map(d=>'DLMMGVS'[d]))}}
 const GEAR='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 function gearBtn(){return `<button class="btn ghost" data-a="impOpen" aria-label="Impostazioni" title="Impostazioni" style="${S.prof.list.length>1?'':'margin-left:auto;'}padding:6px 8px">${GEAR}</button>`}
@@ -6500,7 +6507,7 @@ function impBody(id){const card=b=>`<section class="card">${b}</section>`,U=S.cf
     +impSeg('Formato data','df',[['dmy','17/12/2026'],['ymd','2026-12-17'],['mdy','12/17/2026']],U.df||'dmy')+impSeg('La settimana inizia','wk',[[1,'Lunedì'],[0,'Domenica']],U.wk===0?0:1,'Vale per i riepiloghi settimanali, i grafici per settimana e i programmi.')
     +`<label class="f" style="max-width:260px">Lingua<select disabled><option>Italiano</option></select></label><p class="muted small" style="margin:6px 0 0">Altre lingue in arrivo.</p>`);
   if(id==='pm')return vBioRem().replace(/<h3[^>]*>Promemoria<\/h3>/,'')+(S.mode==='local'?vBakRem():'');
-  if(id==='sd'){const c=cdCfg();return card(`<label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" ${S.cfg.sugKg===false?'':'checked'} data-f="sugkg:on" style="width:22px;height:22px;flex:none"> <span><b>Suggerisci il carico</b><br><span class="muted small">Nelle sedute nuove, se le ultime 2 volte con lo stesso carico sono state Facili ti propongo di aumentarlo; se in entrambe qualche serie è fallita, di scaricare del 5%. Decidi sempre tu.</span></span></label>`)+card(vSesCfg())+card(`<div class="muted small" style="margin:0 0 6px">Tempi del conto alla rovescia (scheda Timer)</div><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">${c.p.map((x,i)=>`<label class="f">Tempo ${i+1} (s)<input type="number" inputmode="numeric" min="1" max="3600" value="${esc(x)}" data-f="cdi:${i}"></label>`).join('')}</div><p class="small" style="margin:6px 0 0"><button class="btn ghost" data-a="impCdDef" style="min-height:0;padding:2px 0">Tempi iniziali</button></p>`)}
+  if(id==='sd'){const c=cdCfg();return card(vAiuti())+card(vBenCfg())+card(`<label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" ${S.cfg.sugKg===false?'':'checked'} data-f="sugkg:on" style="width:22px;height:22px;flex:none"> <span><b>Suggerisci il carico</b><br><span class="muted small">Nelle sedute nuove, se le ultime 2 volte con lo stesso carico sono state Facili ti propongo di aumentarlo; se in entrambe qualche serie è fallita, di scaricare del 5%. Decidi sempre tu.</span></span></label>`)+card(vSesCfg())+card(`<div class="muted small" style="margin:0 0 6px">Tempi del conto alla rovescia (scheda Timer)</div><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">${c.p.map((x,i)=>`<label class="f">Tempo ${i+1} (s)<input type="number" inputmode="numeric" min="1" max="3600" value="${esc(x)}" data-f="cdi:${i}"></label>`).join('')}</div><p class="small" style="margin:6px 0 0"><button class="btn ghost" data-a="impCdDef" style="min-height:0;padding:2px 0">Tempi iniziali</button></p>`)}
   if(id==='ts')return card(vSound());
   if(id==='sq')return card(`<p class="muted" style="margin:0 0 10px">La squadra, con classifiche e confronti, è nella scheda Esercizi.</p><button class="btn" data-a="impTeam">Apri la squadra</button>`);
   if(id==='dt'){const loc=S.mode==='local',n=dgN(),b=loc?impDev():0,mb=b/1048576;
@@ -6546,6 +6553,9 @@ function bakRemCheck(after){try{if(S.mode!=='local'||!S.hist.length||S.bakAsked)
       <div class="row" style="margin-top:12px"><button class="btn primary" data-a="exportGo">Esporta</button><button class="btn" data-a="bakLater">Più tardi</button></div>
       <p class="muted small" style="margin:8px 0 0">Ogni quanto ricordartelo lo scegli in Impostazioni › Promemoria.</p>`)};setTimeout(show,after?800:2500)}catch(e){}}
 const NEWS=[
+  {id:'1.6zp',d:'2026-12-22',t:['Settimana di scarico anche «a tempo»: oltre ai segnali di affaticamento, te la propongo dopo un numero di settimane (9 di partenza) o di sedute dall’ultimo scarico, anche se va tutto liscio. Si cambia o si spegne in Impostazioni › Sedute nuove.']},
+  {id:'1.6zo',d:'2026-12-22',t:['«Come stai oggi?» a inizio seduta: sonno, energia e dolori con tre tocchi. Se la giornata è no, ti propongo una seduta più leggera (−10% di carico): decidi tu.','Settimana di scarico: quando l’Affaticamento resta alto e la fatica sale, l’app te la propone; attivandola, ogni seduta della settimana ti offre −10% di carico e una serie in meno.','Tutto si spegne in Impostazioni › Sedute nuove.']},
+  {id:'1.6zn',d:'2026-12-22',t:['Serie di riscaldamento calcolate sul carico di lavoro (circa 40%, 60%, 80%): le segni con un tocco e non contano nelle statistiche.','Calcolatore dei dischi: sotto il carico vedi quali dischi mettere per lato. Bilanciere e dischi li imposti in Impostazioni › Sedute nuove.','Nella scheda dell’esercizio, le ultime volte (fino a 3) per confrontarti mentre ti alleni.','Ognuno si nasconde per un solo esercizio o per tutti, e si riattiva dalle Impostazioni.']},
   {id:'1.6zm',d:'2026-12-22',t:['Massime ripetizioni: la fatica automatica è sempre Difficile, cioè cedimento tecnico (un’altra ripetizione solo «sporcando» la tecnica).']},
   {id:'1.6zl',d:'2026-12-22',t:['Dolori o fastidi: in fondo alla seduta segni zona, lato e intensità; se un fastidio si ripete, le sedute nuove te lo ricordano.','Riepilogo del mese nello Storico: sedute, tempo, carico, calorie, esercizi più fatti, record e dolori, con il confronto col mese prima.','Record personali: carico massimo, 1RM stimato, tonnellaggio e (a corpo libero) ripetizioni; li trovi nella scheda dell’esercizio e nel riepilogo della seduta quando ne batti uno.']},
   {id:'1.6zk',d:'2026-12-22',t:['Suggerimento del carico: se le ultime 2 volte con lo stesso carico sono state Facili, nella scheda dell’esercizio trovi «Applica +2,5 kg» (o l’incremento che hai impostato); se in entrambe qualche serie è fallita, ti propone di scaricare del 5%.','Lo applichi solo se vuoi, con «Annulla» per tornare indietro; si spegne in Impostazioni › Sedute nuove.']},
@@ -6692,6 +6702,119 @@ Object.assign(A,{
   moNav(el){const cur=todayIso().slice(0,7);let mo=moAdd(S.moSel||cur,+el.dataset.k);if(mo>cur)mo=cur;S.moSel=mo;S.moOpen=true;render()}
 });
 
+
+/* v1.6zn: riscaldamento, dischi, confronto */
+const PLD=[25,20,15,10,5,2.5,2,1.25,1,0.5];
+function plCfg(){const P=S.cfg.pl&&typeof S.cfg.pl==='object'?S.cfg.pl:(S.cfg.pl={bar:20,d:[25,20,15,10,5,2.5,1.25]});if(!Array.isArray(P.d))P.d=[25,20,15,10,5,2.5,1.25];if(!(num(P.bar)>=0))P.bar=20;return P}
+const exC=n=>(S.cfg.esercizi||{})[n]||{};
+function aiuOk(e,k){if(!e||e.fin||e.aV||isCl(e.n)||(e.pid&&isFtP(S.protos.get(e.pid))))return false;return S.cfg[k]!==false&&!exC(e.n)['no_'+k]}
+function plSplit(kg){const P=plCfg(),side=(kg-num(P.bar))/2;if(!(side>0))return null;const U=4,t=Math.round(side*U),D=P.d.map(x=>Math.round(x*U)).filter(x=>x>0);if(!D.length)return null;
+  const best=new Array(t+1).fill(Infinity),from=new Array(t+1).fill(-1);best[0]=0;for(let v=1;v<=t;v++)for(const c of D)if(c<=v&&best[v-c]+1<best[v]){best[v]=best[v-c]+1;from[v]=c}
+  let v=t;while(v>0&&!isFinite(best[v]))v--;const out=[];let w=v;while(w>0){out.push(from[w]/U);w-=from[w]}out.sort((a,b)=>b-a);return {list:out,kg:num(P.bar)+2*v/U,exact:v===t}}
+const plTxt=r=>r.list.map(x=>fmtN(x,2).replace(/0$/,'').replace(/,0$/,'')).join(' + ');
+function vPlates(e,i){if(!aiuOk(e,'plOn'))return `<div id="pl-${i}"></div>`;const kg=num(e.kg),P=plCfg();if(!(kg>num(P.bar)))return `<div id="pl-${i}"></div>`;const r=plSplit(kg);if(!r)return `<div id="pl-${i}"></div>`;
+  return `<div id="pl-${i}" class="small" style="margin:-4px 0 8px"><span class="muted">Dischi per lato:</span> <b>${plTxt(r)}</b> <span class="muted">(bilanciere ${fmtN(P.bar,1).replace(/,0$/,'')} kg)</span>${r.exact?'':` <span class="muted">· più vicino possibile: ${kgT(r.kg)}</span>`} <button class="btn ghost" data-a="aiuHide" data-n="${esc(e.n)}" data-k="plOn" style="min-height:0;padding:0 4px;font-size:12px">Nascondi</button></div>`}
+function wuSets(e){const W=num(e.kg),P=plCfg(),bar=num(P.bar),st=Math.max(1.25,2*Math.min(...P.d.filter(x=>x>0),2.5));if(!(W>=Math.max(30,bar*1.5)))return [];
+  const pc=W>=100?[[.4,8],[.6,5],[.75,3],[.85,1]]:[[.4,8],[.6,5],[.8,3]],out=[];if(bar>0&&bar<W*.4-st)out.push([bar,10]);
+  pc.forEach(([p,r])=>{let k=Math.floor(W*p/st)*st;k=Math.max(k,bar);if(k>=W-st/2)return;if(out.some(x=>Math.abs(x[0]-k)<0.01))return;out.push([Math.round(k*100)/100,r])});return out}
+function vWarm(e,i){if(!aiuOk(e,'wuOn'))return `<div id="wu-${i}"></div>`;const L=wuSets(e);if(!L.length)return `<div id="wu-${i}"></div>`;const D=Array.isArray(e.wuD)?e.wuD:[],work=(e.s||[]).some(x=>x[1]),pl=aiuOk(e,'plOn');
+  return `<details class="wu" id="wu-${i}" ${work?'':'open'}><summary><b>Riscaldamento</b> <span class="muted">${D.length?`${D.length} di ${L.length} fatte`:'serie di avvicinamento, non contano nelle statistiche'}</span></summary>
+    <div class="wurow">${L.map(([k,r],j)=>{const p=pl&&k>num(plCfg().bar)?plSplit(k):null;return `<button data-a="wuTap" data-i="${i}" data-j="${j}" aria-pressed="${D.includes(j)}"><b>${kgT(k).replace(' kg','')}</b> × ${r}${p?`<br><small class="muted">${plTxt(p)}</small>`:k===num(plCfg().bar)&&pl?'<br><small class="muted">solo bilanciere</small>':''}</button>`}).join('')}</div>
+    <p class="small" style="margin:4px 0 0"><button class="btn ghost" data-a="aiuHide" data-n="${esc(e.n)}" data-k="wuOn" style="min-height:0;padding:0 4px;font-size:12px">Nascondi per ${esc(e.n)}</button> <button class="btn ghost" data-a="aiuOff" data-k="wuOn" style="min-height:0;padding:0 4px;font-size:12px">Nascondi sempre</button></p></details>`}
+function cmpHist(e,d,n){const out=[];for(const s of S.hist){if(!s||s.id===d.id||s.d>d.d)continue;const x=(s.ex||[]).find(y=>y.n===e.n&&!y.fin&&(y.aV||(y.s||[]).some(z=>z[1]||!s.updated)));if(x){out.push({s,e:x});if(out.length>=n)break}}return out}
+function vCmp(e,i){const d=S.draft,n=S.cfg.cmpN==null?3:+S.cfg.cmpN;if(!d||!n||!e||e.fin||exC(e.n).no_cmp)return '';const H=cmpHist(e,d,n);if(!H.length)return '';
+  const row=({s,e:x})=>{const m=x.aV?esc(aerShort(x)):`${x.kg?kgT(num(x.kg)):''}${x.z?` <span class="muted">(zav. ${kgT(num(x.z))})</span>`:''}`;
+    const reps=x.aV?'':`<span class="mini" style="display:inline-flex;vertical-align:middle;margin-right:4px">${(x.s||[]).map(z=>`<i class="e-${x.st==='Non eseguito'?'skip':z[1]||'ok'}"></i>`).join('')}</span>${(()=>{const R=(x.s||[]).map(z=>z[0]);return R.length>3&&R.every(r=>String(r)===String(R[0]))?`${R.length}×${R[0]}`:R.join(' ')})()}`;
+    return `<tr><td style="white-space:nowrap">${fmtDM(s.d)}${s.wo?` <span class="muted">${esc(s.wo)}</span>`:''}</td><td style="white-space:nowrap">${m}</td><td>${reps}</td><td class="muted">${esc((x.f||'').toLowerCase())}</td></tr>`};
+  return `<details class="wu" ${S.cmpShut&&S.cmpShut.has(i)?'':'open'} data-cmp="${i}"><summary><b>${H.length===1?'L’ultima volta':`Le ultime ${H.length} volte`}</b></summary><table class="cmpt">${H.map(row).join('')}</table>
+    <p class="small" style="margin:4px 0 0"><button class="btn ghost" data-a="aiuHide" data-n="${esc(e.n)}" data-k="cmp" style="min-height:0;padding:0 4px;font-size:12px">Nascondi per ${esc(e.n)}</button></p></details>`}
+function vAiuti(){const P=plCfg(),n=S.cfg.cmpN==null?3:+S.cfg.cmpN,ex=Object.entries(S.cfg.esercizi||{}).filter(([k,c])=>c&&(c.no_wuOn||c.no_plOn||c.no_cmp));
+  const ck=(k,l,sub)=>`<label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:0 0 10px"><input type="checkbox" ${S.cfg[k]===false?'':'checked'} data-f="aiu:${k}" style="width:22px;height:22px;flex:none"> <span><b>${l}</b><br><span class="muted small">${sub}</span></span></label>`;
+  return `<h3 style="margin:0 0 10px">Aiuti nella seduta</h3>${ck('wuOn','Serie di riscaldamento','Calcolate sul carico di lavoro (circa 40%, 60%, 80%); non contano nelle statistiche.')}${ck('plOn','Calcolatore dei dischi','Sotto il carico, i dischi da mettere per lato.')}
+    <div style="margin:0 0 12px"><div class="small" style="margin:0 0 4px"><b>Confronto con le volte precedenti</b></div><div class="seg sm" role="group" style="margin:0;max-width:320px">${[[0,'No'],[1,'1'],[2,'2'],[3,'3']].map(([v,l])=>`<button data-a="cmpSet" data-v="${v}" aria-pressed="${n===v}">${l}</button>`).join('')}</div></div>
+    ${S.cfg.plOn===false?'':`<div class="small" style="margin:0 0 4px"><b>Bilanciere e dischi</b></div><label class="f" style="max-width:200px">Bilanciere (kg)<input type="number" inputmode="decimal" step="any" value="${esc(P.bar)}" data-f="plbar:v"></label>
+    <div class="row" style="gap:6px 14px;margin:4px 0 10px">${PLD.map(x=>`<label class="row" style="flex-wrap:nowrap;gap:4px"><input type="checkbox" ${P.d.includes(x)?'checked':''} data-f="pld:${x}" style="width:20px;height:20px"> ${fmtN(x,2).replace(/0$/,'').replace(/,0$/,'')}</label>`).join('')}</div>`}
+    ${ex.length?`<div class="small" style="margin:6px 0 4px"><b>Nascosti per singoli esercizi</b></div>${ex.map(([k,c])=>`<p class="small" style="margin:0 0 4px">${esc(k)}: ${[c.no_wuOn?'riscaldamento':'',c.no_plOn?'dischi':'',c.no_cmp?'confronto':''].filter(Boolean).join(', ')} <button class="btn ghost" data-a="aiuShow" data-n="${esc(k)}" style="min-height:0;padding:0 4px">Mostra di nuovo</button></p>`).join('')}`:''}`}
+Object.assign(A,{
+  wuTap(el){const i=+el.dataset.i,j=+el.dataset.j,d=S.draft,e=d&&d.ex[i];if(!e)return;const D=Array.isArray(e.wuD)?e.wuD:[];const k=D.indexOf(j);if(k>=0)D.splice(k,1);else D.push(j);if(D.length)e.wuD=D;else delete e.wuD;scheduleSave();const w=$('#wu-'+i);if(w){const o=w.open;w.outerHTML=vWarm(e,i);const w2=$('#wu-'+i);if(w2)w2.open=o}},
+  aiuHide(el){const n=el.dataset.n,k=el.dataset.k;S.cfg.esercizi=S.cfg.esercizi||{};const c=S.cfg.esercizi[n]=S.cfg.esercizi[n]||{};c['no_'+k]=1;saveCfg();render();toastMsg(`Nascosto per ${n}: lo rimostri da Impostazioni › Sedute nuove.`)},
+  aiuOff(el){S.cfg[el.dataset.k]=false;saveCfg();render();toastMsg('Nascosto per tutti gli esercizi: lo riattivi da Impostazioni › Sedute nuove.')},
+  aiuShow(el){const c=(S.cfg.esercizi||{})[el.dataset.n];if(c){delete c.no_wuOn;delete c.no_plOn;delete c.no_cmp;saveCfg()}render()},
+  cmpSet(el){S.cfg.cmpN=+el.dataset.v;saveCfg();render()}
+});
+function toastMsg(t){try{let b=$('#gyToast');if(!b){b=document.createElement('div');b.id='gyToast';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:90vw;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.25)';document.body.appendChild(b)}b.textContent=t;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>{b.style.display='none'},3500)}catch(x){}}
+document.addEventListener('toggle',ev=>{const t=ev.target;if(t&&t.dataset&&t.dataset.cmp!=null){S.cmpShut=S.cmpShut||new Set();const i=+t.dataset.cmp;if(t.open)S.cmpShut.delete(i);else S.cmpShut.add(i)}},true);
+
+
+/* v1.6zo: come stai oggi, settimana di scarico */
+const RDQ=[['s','Sonno',[[1,'Male'],[2,'Così così'],[3,'Bene']]],['e','Energia',[[1,'Bassa'],[2,'Normale'],[3,'Alta']]],['p','Dolori',[[1,'Nessuno'],[2,'Lievi'],[3,'Sì']]]];
+const rdFull=r=>!!r&&RDQ.every(q=>r[q[0]]);
+const rdBadOf=r=>{if(!rdFull(r))return false;const n=(r.s===1)+(r.e===1)+(r.p===3);return n>=2||(r.e===1&&r.p===2)};
+const rdTxt=r=>RDQ.map(([k,l,o])=>`${l.toLowerCase()} ${((o.find(x=>x[0]===r[k])||[])[1]||'–').toLowerCase()}`).join(' · ');
+function rdLine(s){return rdFull(s&&s.rd)?`<p class="small" style="margin:8px 0 0"><b>Come stavi:</b> ${esc(rdTxt(s.rd))}</p>`:''}
+function lightOk(e){return e&&!e.fin&&!e.aV&&!(e.s||[]).some(x=>x[1])&&e.step==null&&!Array.isArray(e.lad)&&!e._edt&&!(e.pid&&isFtP(S.protos.get(e.pid)))}
+function lightApply(d,tag,pct,sets){const L=[];d.ex.forEach((e,i)=>{if(!lightOk(e))return;const kg=num(e.kg)||0,n=(e.s||[]).length;L.push({i,kg:e.kg??null,z:e.z??null,n});
+    if(pct&&kg>0){const st=kg>=40?2.5:1.25;if(isCl(e.n)){const z=num(e.z)||0;if(z>0){const nz=Math.max(0,Math.round((z-kg*pct)/1.25)*1.25);e.z=nz;e.kg=Math.round((kg-(z-nz))*100)/100}}else e.kg=Math.max(st,Math.round(kg*(1-pct)/st)*st)}
+    if(sets&&n>=3)setN(e,n-1);try{autoPct(e,d.d)}catch(x){}});d._light={tag,list:L};scheduleSave()}
+function lightUndo(d){const Q=d._light;if(!Q)return;Q.list.forEach(o=>{const e=d.ex[o.i];if(!e)return;e.kg=o.kg;e.z=o.z;if((e.s||[]).length!==o.n)setN(e,o.n);try{autoPct(e,d.d)}catch(x){}});delete d._light;scheduleSave()}
+function vLightBox(d,tag,title,txt,lbl){if(isExec(d))return '';const Q=d._light;if(Q&&Q.tag===tag)return `<div class="sugg" style="border-left:4px solid #0284C7;margin:0 0 12px"><b>${title}</b> Seduta alleggerita. <button class="btn ghost" data-a="lightUndo" style="min-height:0;padding:0 4px">Annulla</button></div>`;
+  if(Q||(d._lightNo||{})[tag]||!d.ex.some(lightOk))return '';
+  return `<div class="sugg" style="border-left:4px solid #0284C7;margin:0 0 12px"><b>${title}</b> ${txt}<div class="row" style="margin-top:6px"><button class="btn primary" data-a="lightGo" data-t="${tag}" style="min-height:0;padding:4px 10px">${lbl}</button><button class="btn ghost" data-a="lightNo" data-t="${tag}" style="min-height:0;padding:4px 10px">No, va bene così</button></div></div>`}
+function vReady(d){if(S.cfg.rdOn===false||d._rdSkip)return '';const r=d.rd||{};if(isExec(d)&&!rdFull(r))return '';
+  if(rdFull(r)&&!S.rdEdit){const bad=rdBadOf(r);
+    return `<p class="small" style="margin:0 0 10px"><b>Oggi:</b> ${esc(rdTxt(r))} <button class="btn ghost" data-a="rdEdit" style="min-height:0;padding:0 4px">Cambia</button></p>${r.p===3&&!isExec(d)?'<p class="muted small" style="margin:-6px 0 10px">Se il dolore è in una zona precisa, segnalo in «Dolori o fastidi» in fondo alla seduta.</p>':''}${bad&&S.cfg.rdInf!==false?vLightBox(d,'rd','Giornata no.','Ti propongo una seduta più leggera: −10% di carico negli esercizi con i pesi. Puoi sempre cambiare i singoli valori.','Alleggerisci la seduta'):''}`}
+  return `<section class="card" style="margin-bottom:12px"><h3 style="margin:0 0 8px">Come stai oggi?</h3>${RDQ.map(([k,l,o])=>`<div class="dolrow" style="margin:6px 0"><b class="small" style="flex:0 0 70px">${l}</b><div class="seg sm" role="group" aria-label="${l}" style="margin:0;flex:1 1 200px;max-width:360px">${o.map(([v,t])=>`<button data-a="rdSet" data-k="${k}" data-v="${v}" aria-pressed="${r[k]===v}">${t}</button>`).join('')}</div></div>`).join('')}
+    <p class="small" style="margin:8px 0 0"><button class="btn ghost" data-a="rdSkip" style="min-height:0;padding:0 4px">Salta per oggi</button> <button class="btn ghost" data-a="rdOff" style="min-height:0;padding:0 4px">Non chiedere più</button></p></section>`}
+/* settimana di scarico */
+const dlCfg=()=>{const c=S.cfg.dl&&typeof S.cfg.dl==='object'?S.cfg.dl:(S.cfg.dl={});return c};
+const dlActive=iso=>{const c=dlCfg();return !!(c.from&&c.to&&iso>=c.from&&iso<=c.to)};
+let DLC=null;
+function dlCheck(){try{const to=todayIso(),c=dlCfg(),key=S.hist.length+':'+to+':'+JSON.stringify(c);if(DLC&&DLC.key===key)return DLC.v;let v=null;
+  if(!dlActive(to)&&!(c.snooze&&to<c.snooze)&&!(c.to&&c.to>=isoMinus(to,28))){const why=[];if(c.on!==false){
+    const D=ldDays(to,7*36+28),C=ldCtx(D,to);let A=false,hi=0;if(C.st.length>=6){const p75=C.q(C.st,.75);hi=[0,7,14].map(k=>ldStat(D,isoMinus(to,k)).strain).filter(x=>x!=null&&x>p75).length;A=hi>=2;if(A)why.push(`l’Affaticamento è tra i più alti in ${hi} delle ultime 3 settimane`)}
+    const rp=(a,b)=>{const L=S.hist.filter(x=>x.d>=a&&x.d<=b).map(x=>{const q=sLoad(x);return q&&q.rpe}).filter(x=>x>0);return {n:L.length,m:L.length?L.reduce((p,q)=>p+q,0)/L.length:null}};
+    const r1=rp(isoMinus(to,13),to),r2=rp(isoMinus(to,41),isoMinus(to,14)),B=r1.n>=2&&r2.n>=3&&r1.m>=r2.m+0.5;if(B)why.push(`la fatica media delle sedute è salita (${fmtN(r2.m,1)} → ${fmtN(r1.m,1)})`);
+    const R=S.hist.filter(x=>rdFull(x.rd)).slice(0,3),Cb=R.length>=2&&R.filter(x=>rdBadOf(x.rd)).length>=2;if(Cb)why.push('nelle ultime sedute hai segnato spesso una giornata no');
+    if(!((A&&B)||Cb||(A&&hi===3)))why.length=0}
+    const T=dlTime(to);if(T)why.push(T);if(why.length)v={why}}
+  DLC={key,v};return v}catch(x){return null}}
+function vDlBanner(d){const c=dlCfg(),to=todayIso();
+  if(dlActive(to))return d?(isExec(d)?'':vLightBox(d,'dl',`Settimana di scarico (fino al ${fmtDM(c.to)}).`,'Ti propongo −10% di carico e una serie in meno per esercizio.','Applica a questa seduta')):`<div class="sugg" style="border-left:4px solid #0284C7;margin:0 0 12px"><b>Settimana di scarico in corso</b> fino al ${fmtD(c.to)}. <button class="btn ghost" data-a="dlStop" style="min-height:0;padding:0 4px">Termina ora</button></div>`;
+  if(d&&isExec(d))return '';const g=dlCheck();if(!g)return '';
+  return `<div class="sugg" style="border-left:4px solid #F59E0B;margin:0 0 12px"><b>Forse è ora di una settimana di scarico:</b> ${esc(g.why.join('; '))}. Per 7 giorni ogni seduta ti proporrebbe −10% di carico e una serie in meno; decidi tu seduta per seduta.<div class="row" style="margin-top:6px"><button class="btn primary" data-a="dlStart" style="min-height:0;padding:4px 10px">Attiva per 7 giorni</button><button class="btn ghost" data-a="dlLater" style="min-height:0;padding:4px 10px">Non ora</button></div></div>`}
+function vDeload(d){return vDlBanner(d)}
+function vBenCfg(){const c=dlCfg(),to=todayIso();const ck=(on,f,l,sub)=>`<label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:0 0 10px"><input type="checkbox" ${on?'checked':''} data-f="${f}" style="width:22px;height:22px;flex:none"> <span><b>${l}</b><br><span class="muted small">${sub}</span></span></label>`;
+  return `<h3 style="margin:0 0 10px">Benessere e scarico</h3>${ck(S.cfg.rdOn!==false,'aiu:rdOn','Chiedi «Come stai oggi?»','A inizio seduta: sonno, energia e dolori con tre tocchi.')}${ck(S.cfg.rdInf!==false,'aiu:rdInf','Usa la risposta per la seduta','Se la giornata è no, ti propongo −10% di carico. Spento: la risposta resta solo come nota.')}${ck(c.on!==false,'dlon:on','Suggerisci la settimana di scarico','Quando l’Affaticamento resta alto e la fatica sale per 2–3 settimane.')}${vDlTm()}
+    <p class="small" style="margin:0">${dlActive(to)?`Settimana di scarico in corso fino al ${fmtD(c.to)}. <button class="btn ghost" data-a="dlStop" style="min-height:0;padding:0 4px">Termina ora</button>`:`<button class="btn" data-a="dlStart">Inizia ora una settimana di scarico</button>`}</p>`}
+{const _ks=kgSug;kgSug=function(e,d){const g=_ks(e,d);if(g&&g.up&&d&&((S.cfg.rdInf!==false&&rdBadOf(d.rd))||dlActive(d.d)))return null;return g}}
+{const _so2=sessionObj;sessionObj=function(dr){const o=_so2(dr);try{if(dr&&rdFull(dr.rd))o.rd={s:dr.rd.s,e:dr.rd.e,p:dr.rd.p};else delete o.rd}catch(x){}return o}}
+Object.assign(A,{
+  rdSet(el){const d=S.draft;if(!d)return;d.rd=d.rd||{};d.rd[el.dataset.k]=+el.dataset.v;if(rdFull(d.rd))S.rdEdit=false;scheduleSave();render()},
+  rdEdit(){S.rdEdit=true;render()},
+  rdSkip(){const d=S.draft;if(d){d._rdSkip=1;render()}},
+  rdOff(){S.cfg.rdOn=false;saveCfg();render();toastMsg('Non te lo chiedo più: lo riattivi da Impostazioni › Sedute nuove.')},
+  lightGo(el){const d=S.draft;if(!d)return;const t=el.dataset.t;lightApply(d,t,0.1,t==='dl');render()},
+  lightNo(el){const d=S.draft;if(!d)return;d._lightNo=d._lightNo||{};d._lightNo[el.dataset.t]=1;render()},
+  lightUndo(){const d=S.draft;if(!d)return;lightUndo(d);d._lightNo=d._lightNo||{};render()},
+  dlStart(){const c=dlCfg(),to=todayIso();c.last=to;c.from=to;c.to=isoPlus(to,6);delete c.snooze;saveCfg();DLC=null;render();toastMsg(`Settimana di scarico attiva fino al ${fmtD(c.to)}.`)},
+  dlStop(){const c=dlCfg(),to=todayIso(),y=isoMinus(to,1);if(!c.from||y<c.from){delete c.from;delete c.to}else c.to=y;saveCfg();DLC=null;render()},
+  dlLater(){const c=dlCfg();c.snooze=isoPlus(todayIso(),7);saveCfg();DLC=null;render()}
+});
+
+
+/* v1.6zp: scarico a tempo */
+function dlTm(){const c=dlCfg();if(!c.tm||typeof c.tm!=='object')c.tm={k:'w',n:9};if(!['w','s','off'].includes(c.tm.k))c.tm.k='w';if(!(num(c.tm.n)>0))c.tm.n=c.tm.k==='s'?12:9;return c.tm}
+function dlRef(to){const c=dlCfg();if(c.to&&c.to<=to)return {d:c.to,last:true};if(c.last)return {d:c.last,last:true};if(!c.base){c.base=to;try{saveCfg()}catch(x){}}return {d:c.base,last:false}}
+function dlCount(to){const R=dlRef(to);return {R,w:Math.floor((isoUTC(to)-isoUTC(R.d))/864e5/7),s:S.hist.filter(x=>x.d>R.d&&x.d<=to&&isExec(x)).length}}
+function dlTime(to){const T=dlTm();if(T.k==='off')return null;const C=dlCount(to),da=C.R.last?'dall’ultimo scarico':'da quando è attivo questo promemoria';
+  if(T.k==='w'&&C.w>=T.n)return `sono passate ${C.w} settimane ${da}`;if(T.k==='s'&&C.s>=T.n)return `hai fatto ${C.s} sedute ${da}`;return null}
+function vDlTm(){const T=dlTm(),to=todayIso(),C=dlCount(to);
+  return `<div style="margin:0 0 12px"><div class="small" style="margin:0 0 4px"><b>Scarico anche a tempo</b> <span class="muted">(un paracadute, anche se va tutto liscio)</span></div>
+    <div class="dolrow" style="margin:0"><div class="seg sm" role="group" aria-label="Scarico a tempo" style="margin:0;flex:1 1 220px;max-width:320px">${[['off','No'],['w','Settimane'],['s','Sedute']].map(([k,l])=>`<button data-a="dlTmK" data-k="${k}" aria-pressed="${T.k===k}">${l}</button>`).join('')}</div>
+    ${T.k==='off'?'':`<label class="row" style="flex-wrap:nowrap;gap:6px;margin:0">dopo <input type="number" inputmode="numeric" min="1" max="${T.k==='s'?200:52}" value="${esc(T.n)}" data-f="dltn:v" style="width:76px"> ${T.k==='s'?'sedute':'settimane'}</label>`}</div>
+    <p class="muted small" style="margin:4px 0 0">${C.R.last?`Ultimo scarico: ${fmtD(C.R.d)}`:`Nessuno scarico registrato: conto da ${fmtD(C.R.d)}`} · ${C.w} ${C.w===1?'settimana':'settimane'} e ${C.s} ${C.s===1?'seduta':'sedute'} da allora.</p></div>`}
+Object.assign(A,{dlTmK(el){const T=dlTm(),k=el.dataset.k;if(T.k!==k){T.k=k;if(k==='w')T.n=9;if(k==='s')T.n=12}saveCfg();DLC=null;render()}});
+
 const canSave=()=>!!S.downloads||STANDALONE;
 async function saveFile(filename,data){
   if(/^gymer-backup/.test(filename))bakMark();
@@ -6812,6 +6935,11 @@ function onField(el,isChange){
   if(kind==='pq'){S.pq=v;const l=$('#pList');if(l)l.innerHTML=vProtoList();return}
   if(kind==='cdi'){const c=cdCfg(),n=Math.round(num(v)||0);if(n>0&&n<=3600){c.p[+a]=n;saveCfg()}return}
   if(kind==='cd'){const c=cdCfg(),n=Math.round(num(v)||0);if(n>0&&n<=3600){c.p[+a]=n;saveCfg();if(!CD.run&&CD.rem==null)cdPaint()}return}
+  if(kind==='dltn'){const T=dlTm();T.n=Math.max(1,Math.min(T.k==='s'?200:52,Math.round(num(v)||1)));saveCfg();DLC=null;return}
+  if(kind==='dlon'){dlCfg().on=!!v;saveCfg();DLC=null;render();return}
+  if(kind==='aiu'){S.cfg[a]=!!v;saveCfg();render();return}
+  if(kind==='plbar'){const n=num(v);plCfg().bar=n>=0?n:20;saveCfg();return}
+  if(kind==='pld'){const P=plCfg(),x=num(a);P.d=P.d.filter(y=>y!==x);if(v)P.d.push(x);P.d.sort((p,q)=>q-p);saveCfg();return}
   if(kind==='sugkg'){S.cfg.sugKg=v?true:false;saveCfg();return}
   if(kind==='fat'){fatPick(+a,v);return}
   if(kind==='bkr'){S.cfg.bakRem=+v;saveCfg();render();return}
@@ -6870,6 +6998,7 @@ function onField(el,isChange){
       S.tc.rec.links=null;S.tc.emom.link=null;S.tc.edt.link=null;S.tc.circ.links=null;scheduleSave();render();return}
     else e[b]=v;
     if(b==='f')delete e.fAuto;
+    if(b==='kg'||b==='z'||b==='b'){try{const pb=$('#pl-'+i);if(pb)pb.outerHTML=vPlates(e,i);const wb=$('#wu-'+i);if(wb)wb.outerHTML=vWarm(e,i)}catch(x){}}
     if(b==='n'){const u=document.querySelector(`[data-uni="e${i}"]`);if(u)u.style.display=isMono(v)||uniOf(e)?'':'none'}
     if(b==='n'){if(autoPct(e,S.draft.d))setP();const ic=document.querySelector('#card-'+i+' .card-h .exi');if(ic)ic.outerHTML=exIcon(v,38)}
     if(b==='st'&&v==='Non eseguito')e.s.forEach(x=>{x[1]='skip'});
