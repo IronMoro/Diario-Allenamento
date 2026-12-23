@@ -6525,7 +6525,7 @@ Object.assign(A,{
 });
 
 /* v1.6ze: sezione Impostazioni */
-const APP_REL='1.7c';
+const APP_REL='1.7d';
 function wkApply(){const o=WKS()?[1,2,3,4,5,6,0]:[0,1,2,3,4,5,6];if(PWO.join()!==o.join()){PWO.splice(0,7,...o);PWL.splice(0,7,...o.map(d=>'DLMMGVS'[d]))}}
 const GEAR='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 function gearBtn(){return `<button class="btn ghost" data-a="impOpen" aria-label="Impostazioni" title="Impostazioni" style="${S.prof.list.length>1?'':'margin-left:auto;'}padding:6px 8px">${GEAR}</button>`}
@@ -6773,7 +6773,7 @@ function vCmp(e,i){const d=S.draft,n=S.cfg.cmpN==null?3:+S.cfg.cmpN;if(!d||!n||!
     <p class="small" style="margin:4px 0 0"><button class="btn ghost" data-a="aiuHide" data-n="${esc(e.n)}" data-k="cmp" style="min-height:0;padding:0 4px;font-size:12px">Nascondi per ${esc(e.n)}</button></p></details>`}
 function vAiuti(){const P=plCfg(),n=S.cfg.cmpN==null?3:+S.cfg.cmpN,ex=Object.entries(S.cfg.esercizi||{}).filter(([k,c])=>c&&(c.no_wuOn||c.no_plOn||c.no_cmp));
   const ck=(k,l,sub)=>`<label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:0 0 10px"><input type="checkbox" ${S.cfg[k]===false?'':'checked'} data-f="aiu:${k}" style="width:22px;height:22px;flex:none"> <span><b>${l}</b><br><span class="muted small">${sub}</span></span></label>`;
-  return `<h3 style="margin:0 0 10px">Aiuti nella seduta</h3>${ck('wuOn','Serie di riscaldamento','Calcolate sul carico di lavoro (circa 40%, 60%, 80%); non contano nelle statistiche.')}${ck('plOn','Calcolatore dei dischi','Sotto il carico, i dischi da mettere per lato.')}${ck('restAd','Recupero suggerito','Nel timer, se segni una serie «A fatica» il recupero si allunga di 30″, se «Fallita» di 60″. Puoi sempre saltarlo o fermarlo.')}
+  return `<h3 style="margin:0 0 10px">Aiuti nella seduta</h3>${ck('wuOn','Serie di riscaldamento','Calcolate sul carico di lavoro (circa 40%, 60%, 80%); non contano nelle statistiche.')}${ck('plOn','Calcolatore dei dischi','Sotto il carico, i dischi da mettere per lato.')}${ck('restAd','Recupero suggerito','Nei timer a serie e recupero (Set&Pause, serie classiche, GVT, HST, ST, Ladder, superserie) con recupero a tempo: se segni una serie «A fatica» il recupero si allunga di 30″, se «Fallita» di 60″. Non vale per EMOM, 1 rep al minuto, EDT, AMRAP, circuiti, RT, «per tempo» e massime ripetizioni. Puoi sempre saltarlo.')}
     <div style="margin:0 0 12px"><div class="small" style="margin:0 0 4px"><b>Confronto con le volte precedenti</b></div><div class="seg sm" role="group" style="margin:0;max-width:320px">${[[0,'No'],[1,'1'],[2,'2'],[3,'3']].map(([v,l])=>`<button data-a="cmpSet" data-v="${v}" aria-pressed="${n===v}">${l}</button>`).join('')}</div></div>
     ${S.cfg.plOn===false?'':`<div class="small" style="margin:0 0 4px"><b>Bilanciere e dischi</b></div><label class="f" style="max-width:200px">Bilanciere (kg)<input type="number" inputmode="decimal" step="any" value="${esc(P.bar)}" data-f="plbar:v"></label>
     <div class="row" style="gap:6px 14px;margin:4px 0 10px">${PLD.map(x=>`<label class="row" style="flex-wrap:nowrap;gap:4px"><input type="checkbox" ${P.d.includes(x)?'checked':''} data-f="pld:${x}" style="width:20px;height:20px"> ${fmtN(x,2).replace(/0$/,'').replace(/,0$/,'')}</label>`).join('')}</div>`}
@@ -7229,7 +7229,7 @@ Object.assign(A,{
   ptUndo(){const d=S.draft;if(!d||!d._ptU)return;d.ex=d._ptU;delete d._ptU;scheduleSave();render()}
 });
 /* recupero suggerito */
-setTimeout(()=>{const _le=A.lEsito;A.lEsito=function(el){const r=_le.apply(this,arguments);try{if(S.cfg.restAd!==false&&T&&T.mode==='rec'&&T.phase==='rest'&&T.restKind==='main'&&isFinite(T.restMs)){const k=el.dataset.k,add=k==='fat'?30000:k==='ko'?60000:0,prev=T.raFor===T.ph0?(T.raAdd||0):0;
+setTimeout(()=>{const _le=A.lEsito;A.lEsito=function(el){const r=_le.apply(this,arguments);try{let mtE=null;try{const mt=markTarget();mtE=mt&&mt.e}catch(x){}if(S.cfg.restAd!==false&&T&&T.mode==='rec'&&T.phase==='rest'&&T.restKind==='main'&&isFinite(T.restMs)&&!(mtE&&mtE.maxR)){const k=el.dataset.k,add=k==='fat'?30000:k==='ko'?60000:0,prev=T.raFor===T.ph0?(T.raAdd||0):0;
   if(add!==prev){T.restMs+=add-prev;T.raAdd=add;T.raFor=T.ph0;toastMsg(add?`Recupero +${add/1000}″ (serie ${k==='fat'?'a fatica':'fallita'})`:'Recupero di nuovo normale');try{updateRun()}catch(x){}}}}catch(x){}return r}},0);
 
 const canSave=()=>!!S.downloads||STANDALONE;
